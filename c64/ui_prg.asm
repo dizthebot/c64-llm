@@ -773,20 +773,21 @@ ui_show_reu_error:
     rts
 
 ; ----------------------------------------------------------------------------
-; ui_begin_answer: Clear terminal, echo user's question in Cyan on Row 8,
-;                  draw divider on Row 9, & start live countdown on Row 21!
+; ui_begin_answer: Clear terminal, echo user's question in Cyan on Row 8
+;                  (wrapping indented to Row 9 if >34 chars!), draw divider,
+;                  & start live countdown on Row 21!
 ; ----------------------------------------------------------------------------
 ui_begin_answer:
     jsr ui_clear_terminal
 
-    ; Echo user's question in Bright Cyan inside Terminal (Row 8: "> <question>")
+    ; Echo user's question in Bright Cyan inside Terminal (Row 8: "> <line 1>")
     lda #$3e                ; '>'
     sta SCREEN_RAM + 8*40 + 2
     lda #COL_YELLOW
     sta COLOR_RAM + 8*40 + 2
     ldx #0
 -   cpx input_len
-    bcs _ba_qdone
+    bcs _ba_short_div
     lda INPUT_BUF,x
     sta SCREEN_RAM + 8*40 + 4,x
     lda #COL_CYAN
@@ -794,8 +795,34 @@ ui_begin_answer:
     inx
     cpx #34
     bne -
-_ba_qdone:
 
+    ; If input_len > 34, echo continuation on Row 9 aligned at col 4 (NOT under '>'!)
+    cpx input_len
+    bcs _ba_short_div
+    ldy #0
+-   cpx input_len
+    bcs _ba_long_div
+    lda INPUT_BUF,x
+    sta SCREEN_RAM + 9*40 + 4,y
+    lda #COL_CYAN
+    sta COLOR_RAM + 9*40 + 4,y
+    inx
+    iny
+    cpy #34
+    bne -
+
+_ba_long_div:
+    ; Divider on Row 10 when question wraps to 2 lines (answer still starts at Row 11!)
+    ldx #35
+-   lda #TILE_LINE
+    sta SCREEN_RAM + 10*40 + 2,x
+    lda #COL_DGRAY
+    sta COLOR_RAM + 10*40 + 2,x
+    dex
+    bpl -
+    jmp _ba_qdone
+
+_ba_short_div:
     ; Subtle dark-gray separator on Row 9 inside terminal (cols 2..37)
     ldx #35
 -   lda #TILE_LINE
@@ -804,6 +831,7 @@ _ba_qdone:
     sta COLOR_RAM + 9*40 + 2,x
     dex
     bpl -
+_ba_qdone:
 
     ; Activate live equalizer boost & 2-second raster countdown on Row 21!
     lda #1
@@ -1021,12 +1049,36 @@ _pt_sfx:
 _pt_done:
     rts
 
-ui_echo_input_buf:
+; Helper: write screen char A with color Y at prompt slot X (0..68):
+;   X = 0..33  -> Row 22, col 3 + X
+;   X = 34..68 -> Row 23, col 3 + (X - 34)  (indented cleanly under text, NOT under '>'!)
+ui_put_prompt_cell:
+    cpx #34
+    bcs _upc_row23
+    sta SCREEN_RAM + 22*40 + 3,x
+    tya
+    sta COLOR_RAM + 22*40 + 3,x
+    rts
+_upc_row23:
+    pha
+    txa
+    sec
+    sbc #34
+    tax
+    pla
+    sta SCREEN_RAM + 23*40 + 3,x
+    tya
+    sta COLOR_RAM + 23*40 + 3,x
+    rts
+
+ui_clear_prompt_rows:
     ldx #39
     lda #$20
 -   sta SCREEN_RAM + 22*40,x
+    sta SCREEN_RAM + 23*40,x
     lda #COL_WHITE
     sta COLOR_RAM + 22*40,x
+    sta COLOR_RAM + 23*40,x
     lda #$20
     dex
     bpl -
@@ -1034,38 +1086,31 @@ ui_echo_input_buf:
     sta SCREEN_RAM + 22*40 + 1
     lda #COL_LGREEN
     sta COLOR_RAM + 22*40 + 1
+    rts
+
+ui_echo_input_buf:
+    jsr ui_clear_prompt_rows
     ldx #0
 -   cpx input_len
     bcs +
+    stx zp_tmp3
     lda INPUT_BUF,x
-    sta SCREEN_RAM + 22*40 + 3,x
-    lda #COL_CYAN
-    sta COLOR_RAM + 22*40 + 3,x
+    ldy #COL_CYAN
+    jsr ui_put_prompt_cell
+    ldx zp_tmp3
     inx
     bne -
 +   rts
 
 ; ----------------------------------------------------------------------------
-; ui_read_question: Phosphor-Green Hacker Command Prompt + Instant F1/F3/F5/F7
+; ui_read_question: 2-Line Phosphor-Green Hacker Prompt (Rows 22-23, max 68)
+;                   + Instant F1/F3/F5/F7 Hotkeys
 ; ----------------------------------------------------------------------------
 ui_read_question:
     jsr ui_show_ready
     lda #0
     sta input_len
-
-    ldx #39
-    lda #$20
--   sta SCREEN_RAM + 22*40,x
-    lda #COL_WHITE
-    sta COLOR_RAM + 22*40,x
-    lda #$20
-    dex
-    bpl -
-
-    lda #$3e
-    sta SCREEN_RAM + 22*40 + 1
-    lda #COL_LGREEN
-    sta COLOR_RAM + 22*40 + 1
+    jsr ui_clear_prompt_rows
 
 _rq_loop:
     ldx input_len
@@ -1073,13 +1118,13 @@ _rq_loop:
     and #$10
     bne _rq_cur_off
     lda #TILE_BLOCK
-    sta SCREEN_RAM + 22*40 + 3,x
-    lda #COL_LGREEN
-    sta COLOR_RAM + 22*40 + 3,x
+    ldy #COL_LGREEN
+    jsr ui_put_prompt_cell
     jmp _rq_poll
 _rq_cur_off:
     lda #$20
-    sta SCREEN_RAM + 22*40 + 3,x
+    ldy #COL_LGREEN
+    jsr ui_put_prompt_cell
 
 _rq_poll:
     jsr rng_next
@@ -1137,12 +1182,11 @@ _rq_letter:
 
 _rq_accept:
     ldx input_len
-    cpx #34
+    cpx #68                 ; 2 full indented lines (34 + 34 = 68 chars max!)
     bcs _rq_loop_j
     sta INPUT_BUF,x
-    sta SCREEN_RAM + 22*40 + 3,x
-    lda #COL_WHITE
-    sta COLOR_RAM + 22*40 + 3,x
+    ldy #COL_WHITE
+    jsr ui_put_prompt_cell
     inc input_len
     jsr sfx_key_click
 _rq_loop_j:
@@ -1152,10 +1196,13 @@ _rq_del:
     ldx input_len
     beq _rq_loop_j
     lda #$20
-    sta SCREEN_RAM + 22*40 + 3,x
+    ldy #COL_WHITE
+    jsr ui_put_prompt_cell
     dec input_len
     ldx input_len
-    sta SCREEN_RAM + 22*40 + 3,x
+    lda #$20
+    ldy #COL_WHITE
+    jsr ui_put_prompt_cell
     jsr sfx_backspace
     jmp _rq_loop
 
@@ -1180,7 +1227,8 @@ _rq_f5:
 _rq_f7:
     ldx input_len
     lda #$20
-    sta SCREEN_RAM + 22*40 + 3,x
+    ldy #COL_WHITE
+    jsr ui_put_prompt_cell
     jsr sfx_enter
     lda #CMD_RANDOM
     rts
@@ -1190,7 +1238,8 @@ _rq_enter:
     beq _rq_loop_j
     ldx input_len
     lda #$20
-    sta SCREEN_RAM + 22*40 + 3,x
+    ldy #COL_WHITE
+    jsr ui_put_prompt_cell
     jsr sfx_enter
     lda #CMD_SUBMIT
     rts

@@ -41,7 +41,7 @@ SCORE_LO    = $ca00         ; 40 bytes
 SCORE_HI    = $ca28         ; 40 bytes
 ATTN_W      = $ca50         ; 40 bytes
 ATTN_P      = $ca78         ; 40 bytes
-INPUT_BUF   = $caa0         ; 40 bytes
+INPUT_BUF   = $caa0         ; 96 bytes ($CAA0-$CAFF, supports 68-char 2-line prompt!)
 GEN_BUF     = $cb00         ; 48 bytes (generated answer tokens for VICE tests)
 GATE_ROW    = $cb30         ; 16 bytes
 D_FF        = 224
@@ -55,7 +55,7 @@ SCORE_LO    = $ca00         ; 40 bytes (signed int16 attention / encoder scores)
 SCORE_HI    = $ca28         ; 40 bytes
 ATTN_W      = $ca50         ; 40 bytes (uint8 unnormalized exp weights)
 ATTN_P      = $ca78         ; 40 bytes (uint8 normalized probs ~sum 128)
-INPUT_BUF   = $caa0         ; 40 bytes (user free-form typed question)
+INPUT_BUF   = $caa0         ; 96 bytes ($CAA0-$CAFF, supports 68-char 2-line prompt!) (user free-form typed question)
 ART_COL_BUF = $cb00         ; 126 bytes (decompressed 21x6 artwork Color RAM)
     .endif
 
