@@ -410,11 +410,12 @@ def build_disks() -> None:
     vfl_path = Path("build/c64prg_llm.vfl")
     disk_a.save(path_a)
     disk_b.save(path_b)
-    write_vice_fliplist(vfl_path, [path_a, path_b])
+    # Put Side B first so the VERY FIRST Cmd+N (macOS) / Alt+N (Linux/Win) flips Side A -> Side B!
+    write_vice_fliplist(vfl_path, [path_b, path_a])
 
     print(f"Built {path_a} ({664 - disk_a.free_blocks()}/664 blocks used, {disk_a.free_blocks()} free)")
     print(f"Built {path_b} ({664 - disk_b.free_blocks()}/664 blocks used, {disk_b.free_blocks()} free)")
-    print(f"Built VICE fliplist {vfl_path} (Alt+N / Option+N flips Side A <-> Side B!)")
+    print(f"Built VICE fliplist {vfl_path} (Cmd+N on macOS / Alt+N on Linux/Win flips Side A <-> Side B!)")
 
 
 if __name__ == "__main__":

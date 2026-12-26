@@ -76,40 +76,48 @@ def build_liquid_wave_tiles() -> tuple[list[bytes], list[list[int]]]:
         hi_y = max(cy1, cy2)
         col_rows = [0] * 40
 
-        # 1. Fill tall undulating cavity between twin sine waves with dithered deep-blue plasma!
+        # 1. Fill cavity between twin ribbons with deep-blue plasma sheen, leaving
+        #    a clean velvet-dark tunnel in the middle (y=15..23) when wide open so
+        #    the Row 2 Hi-Res pixel-art GFX floats cleanly with zero seam!
+        wide_open = (hi_y - lo_y) >= 14
         for y in range(lo_y, min(39, hi_y + 1)):
+            if wide_open and 15 <= y <= 23:
+                continue
             col_rows[y] = PAT_BL_DITH if (y % 2 == 0) else PAT_BL_DIT2
 
-        # 2. Secondary Counter-Phased Wave (cy2): lush Cyan/Blue 7-px 3D ribbon!
+        # 2. Secondary Counter-Phased 3D Tube (cy2): lush 9-px shaded ribbon w/ glint!
         for dy, pat in (
-            (-3, PAT_BLUE), (-2, PAT_BL_CYN), (-1, PAT_CYAN),
-            ( 0, PAT_CYAN), ( 1, PAT_CYN_BL), ( 2, PAT_BLUE), (3, PAT_BLUE),
+            (-4, PAT_BL_DITH),
+            (-3, PAT_BLUE),
+            (-2, PAT_BL_CYN),
+            (-1, PAT_HI_CYN),
+            ( 0, PAT_CYAN),
+            ( 1, PAT_CYN_BL),
+            ( 2, PAT_BLUE),
+            ( 3, PAT_BLUE),
+            ( 4, PAT_BL_DIT2),
         ):
             yy = cy2 + dy
             if 0 <= yy < 39:
                 col_rows[yy] = pat
 
-        # 3. Primary Foreground Wave (cy1): bold 9-px chrome-shaded highlight ribbon!
+        # 3. Primary Foreground 3D Chrome Tube (cy1): bold 11-px specular cylinder!
         for dy, pat in (
+            (-5, PAT_BL_DITH),
             (-4, PAT_BLUE),
-            (-3, PAT_CYN_BL),
+            (-3, PAT_BL_CYN),
             (-2, PAT_CYAN),
-            (-1, PAT_HI),
+            (-1, PAT_HI_CYN),
             ( 0, PAT_HI),
-            ( 1, PAT_HI_CYN),
-            ( 2, PAT_CYAN),
-            ( 3, PAT_CYN_BL),
-            ( 4, PAT_BLUE),
+            ( 1, PAT_HI),
+            ( 2, PAT_HI_CYN),
+            ( 3, PAT_CYAN),
+            ( 4, PAT_CYN_BL),
+            ( 5, PAT_BLUE),
         ):
             yy = cy1 + dy
             if 0 <= yy < 39:
                 col_rows[yy] = pat
-
-        # 4. Subtle top & bottom framing scanline dots so edges feel crisp
-        if col_rows[0] == 0:
-            col_rows[0] = 0b01_00_00_00
-        if col_rows[38] == 0:
-            col_rows[38] = 0b00_00_01_00
 
         for r in range(5):
             rows_idx[r].append(intern(bytes(col_rows[r * 8 : (r + 1) * 8])))
@@ -278,24 +286,24 @@ def build_ribbon_gfx_tiles(
             unique.append(tb)
         return idx_map[tb]
 
-    # 1. Circuit / Demoscene Connector Tiles (4 tiles)
-    t_gap = intern_art([
+    # 1. Clean Minimalist Demoscene Energy Connectors (4 tiles)
+    t_sp = intern_art([
         "........",
         "........",
         "........",
-        "##..##..",
-        "##..##..",
+        "........",
+        "........",
         "........",
         "........",
         "........",
     ])
-    t_rail = intern_art([
+    t_gap = intern_art([
         "........",
         "........",
-        "########",
         "........",
+        ".##..##.",
+        ".##..##.",
         "........",
-        "########",
         "........",
         "........",
     ])
@@ -460,16 +468,16 @@ def build_ribbon_gfx_tiles(
         "#######.",
     ])
 
-    # Compose seamless 64-column pixel-art GFX ribbon!
+    # Compose clean, high-contrast 64-column pixel-art GFX ribbon with breathing space!
     ribbon_64 = [
-        t_rail, t_chev, t_gap, t_c_l, t_c_r, t_gap, t_diam, t_rail,       #  0..7:  C= emblem
-        t_gap, t_ic_l, t_ic_m, t_ic_r, t_gap, t_chev, t_rail, t_diam,     #  8..15: 6510 Chip
-        t_gap, t_nn_l, t_nn_m, t_nn_r, t_gap, t_rail, t_chev, t_gap,      # 16..23: Neural Net
-        t_w_tri, t_w_inv, t_w_sqr, t_w_tri, t_gap, t_diam, t_rail, t_gap, # 24..31: SID Waves
-        t_chev, t_gap, t_fl_l, t_fl_r, t_gap, t_rail, t_diam, t_gap,      # 32..39: 1541 Floppy
-        t_c_l, t_c_r, t_gap, t_chev, t_rail, t_gap, t_ic_l, t_ic_m,       # 40..47: C= + Chip
-        t_ic_r, t_gap, t_diam, t_gap, t_nn_l, t_nn_m, t_nn_r, t_gap,      # 48..55: Neural Net
-        t_rail, t_w_tri, t_w_inv, t_w_sqr, t_gap, t_fl_l, t_fl_r, t_diam, # 56..63: Waves + 1541
+        t_sp, t_chev, t_sp, t_c_l, t_c_r, t_sp, t_diam, t_sp,             #  0..7:  C= emblem
+        t_sp, t_ic_l, t_ic_m, t_ic_r, t_sp, t_gap, t_chev, t_sp,          #  8..15: 6510 Chip
+        t_sp, t_nn_l, t_nn_m, t_nn_r, t_sp, t_diam, t_sp, t_gap,          # 16..23: Neural Net
+        t_w_tri, t_w_inv, t_w_sqr, t_w_tri, t_sp, t_chev, t_sp, t_diam,   # 24..31: SID Waves
+        t_sp, t_fl_l, t_fl_r, t_sp, t_gap, t_chev, t_sp, t_sp,            # 32..39: 1541 Floppy
+        t_c_l, t_c_r, t_sp, t_diam, t_sp, t_ic_l, t_ic_m, t_ic_r,         # 40..47: C= + Chip
+        t_sp, t_chev, t_sp, t_nn_l, t_nn_m, t_nn_r, t_sp, t_gap,          # 48..55: Neural Net
+        t_w_tri, t_w_inv, t_w_sqr, t_sp, t_fl_l, t_fl_r, t_sp, t_diam,    # 56..63: Waves + 1541
     ]
     assert len(ribbon_64) == 64
     assert len(unique) <= 110, f"Too many total GFX tiles ({len(unique)} > 110)!"
@@ -485,17 +493,27 @@ def render_preview(
     wave_cols: list[int],
     out_path: str,
 ) -> None:
-    """Render 40x5 (320x40) preview of the tall sine wave + expanding pixel-art GFX ribbon."""
+    """Render 40x5 (320x40) preview of the tall sine wave + copperbar + expanding GFX ribbon."""
     scale = 2
     pw, ph = 320 * scale, 40 * scale
     buf = [bytearray(pw * 3) for _ in range(ph)]
-    ribbon_cols = [7, 7, 7, 3, 6, 0, 0, 0, 0, 0, 0, 0, 6, 3, 1, 1, 1]
+    ribbon_cols = [1, 7, 7, 2, 4, 0, 0, 0, 0, 0, 0, 0, 6, 3, 3, 1, 1]
+    # Vertical raster copperbar bands: Row 0=Blue/LBlue, Rows 1..3=Blue/Cyan, Row 4=Purple/LBlue
+    row_mc_pal = [
+        (6, 14),  # Row 0: Royal Blue + Light Blue top rim
+        (6, 3),   # Row 1: Deep Blue + Electric Cyan
+        (6, 3),   # Row 2: Deep Blue + Electric Cyan
+        (6, 3),   # Row 3: Deep Blue + Electric Cyan
+        (4, 14),  # Row 4: Deep Purple + Light Blue bottom reflection
+    ]
+    C64_RGB[14] = (120, 105, 196)  # LBLUE
 
     for c in range(40):
         y_idx = sin_a[(c * 2) & 63] + sin_b[(c * 3) & 63]
         accent = wave_cols[c & 31] & 0x07
-        pal = [C64_RGB[0], C64_RGB[6], C64_RGB[3], C64_RGB[accent]]
         for r, tbl in enumerate(rows_idx):
+            c1, c2 = row_mc_pal[r]
+            pal = [C64_RGB[0], C64_RGB[c1], C64_RGB[c2], C64_RGB[accent]]
             if r == 2 and ribbon_cols[y_idx] != 0:
                 tb = unique[ribbon_map[c & 63] - TILE_BASE]
                 fr, fg, fb = C64_RGB[ribbon_cols[y_idx]]
@@ -537,12 +555,14 @@ def main() -> None:
     sin_b = [int(round(3.0 + 3.0 * math.sin(2.0 * math.pi * i / 64.0))) for i in range(64)]
     spr_bob = [int(round(9.0 + 9.0 * math.sin(2.0 * math.pi * i / 64.0))) for i in range(64)]
 
-    wave_cols = (
-        [0x09, 0x09, 0x09, 0x0d, 0x0d, 0x0d, 0x0d, 0x0d]
-        + [0x0f, 0x0f, 0x0f, 0x0f, 0x09, 0x09, 0x09, 0x0c]
-        + [0x0c, 0x0c, 0x0c, 0x0c, 0x09, 0x09, 0x0d, 0x0d]
-        + [0x0d, 0x0d, 0x0f, 0x0f, 0x0c, 0x0c, 0x09, 0x09]
-    )
+    # Smooth 32-entry 7-color iridescent metallic chrome rainbow (MC bit3=1 -> colors 0..7):
+    #   Blue($0E)->Purple($0C)->Red($0A)->Yellow($0F)->White($09)->Cyan($0B)->Green($0D)->Cyan->White->Yellow->Purple->Blue!
+    wave_cols = [
+        0x0e, 0x0e, 0x0c, 0x0c, 0x0a, 0x0a, 0x0f, 0x0f,
+        0x09, 0x09, 0x09, 0x0b, 0x0b, 0x0d, 0x0d, 0x0d,
+        0x0b, 0x0b, 0x09, 0x09, 0x0f, 0x0f, 0x0f, 0x0a,
+        0x0a, 0x0c, 0x0c, 0x0c, 0x0e, 0x0e, 0x0e, 0x0e,
+    ]
 
     lines = [
         "; ============================================================================",

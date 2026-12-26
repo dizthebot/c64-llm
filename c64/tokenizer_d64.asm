@@ -63,30 +63,8 @@ _tk_word_end:
     bcc +
     jmp _tk_done
 +
-    ; 1. Compute (h1, h2) and probe 4 KB Bloom Filter!
-    jsr _compute_hashes
-    jsr _bloom_probe
-    bcc _tk_emit_2hash      ; C=0 -> known C64 PRG word!
-
-    ; 2. Plural stemming: if len >= 4 and last char == 's' ($13), retry len-1!
-    lda zp_word_len
-    cmp #4
-    bcc _tk_chk_stop
-    clc
-    adc zp_word_start
-    tax
-    dex
-    lda INPUT_BUF,x
-    cmp #$13                ; 's' in C64 mixed-case screen codes
-    bne _tk_chk_stop
-    dec zp_word_len
-    jsr _compute_hashes
-    jsr _bloom_probe
-    bcc _tk_emit_2hash
-    inc zp_word_len
-
-_tk_chk_stop:
-    ; 3. Skip harmless English stopwords; emit TOK_UNK (3) for OOD words/numbers!
+    ; 1. Skip harmless English stopwords FIRST (exact mirror of Python tokenize_prompt_words!)
+    ;    Prevents Bloom false positives on filler words like "tell" or "things"!
     lda #<STOP_WORDS
     sta zp_ptr0_lo
     lda #>STOP_WORDS
@@ -94,6 +72,30 @@ _tk_chk_stop:
     jsr _match_stop_word
     bcc _tk_next_word
 
+    ; 2. Compute (h1, h2) and probe 4 KB Bloom Filter!
+    jsr _compute_hashes
+    jsr _bloom_probe
+    bcc _tk_emit_2hash      ; C=0 -> known C64 PRG word!
+
+    ; 3. Plural stemming: if len >= 4 and last char == 's' ($13), retry len-1!
+    lda zp_word_len
+    cmp #4
+    bcc _tk_emit_unk
+    clc
+    adc zp_word_start
+    tax
+    dex
+    lda INPUT_BUF,x
+    cmp #$13                ; 's' in C64 mixed-case screen codes
+    bne _tk_emit_unk
+    dec zp_word_len
+    jsr _compute_hashes
+    jsr _bloom_probe
+    bcc _tk_emit_2hash
+    inc zp_word_len
+
+_tk_emit_unk:
+    ; 4. Unknown non-stopword -> emit TOK_UNK (3) for instant OOD refusal!
     ldy prompt_len
     lda #TOK_UNK
     sta PROMPT_LO,y

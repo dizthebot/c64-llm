@@ -182,7 +182,7 @@ class D64Disk:
 
 
 def write_vice_fliplist(vfl_path: Path, d64_paths: List[Path]) -> None:
-    """Write standard VICE .vfl fliplist so Alt+N / Option+N flips Side A <-> Side B!"""
+    """Write standard VICE .vfl fliplist so Cmd+N (macOS) / Alt+N (Linux/Win) flips Side A <-> Side B!"""
     lines = ["# Vice fliplist file", "", "UNIT 8"]
     for p in d64_paths:
         lines.append(str(p.resolve()))

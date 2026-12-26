@@ -121,13 +121,14 @@ sid_fill_gfx_rows:
     lda #0
     sta sin_p1
     sta sin_p2
+    sta col_p
     sta ribbon_off
     sta scroll_dir
     sta $d015               ; NO sprites on the sine wave!
-    lda #55
+    lda #36
     sta dir_timer
 
-    ; Draw initial tall 5-row (40px!) liquid sine wave + ribbon text across Rows 0..4!
+    ; Draw initial tall 5-row (40px!) copperbar plasma sine wave + GFX ribbon across Rows 0..4!
     jsr sid_draw_liquid_wave
     rts
 
@@ -172,10 +173,10 @@ _dlw_lp:
     lda WAVE_R4,y
     sta SCREEN_RAM + 160,x
 
-    ; Compute Multicolor Color RAM accent for this column (bit 3 = 1 -> Multicolor!)
+    ; Compute independent counter-flowing 7-color metallic plasma sheen (bit 3=1 -> MC!)
     txa
     clc
-    adc sin_p1
+    adc col_p
     and #$1f
     sta irq_t0              ; save color-wave index
     sty irq_t1              ; save y_idx
@@ -404,7 +405,14 @@ _tb_skip:
     rts
 
 ; ============================================================================
-; 3-STATE VIC-II RASTER-SPLIT IRQ HANDLER
+; 5-STATE VIC-II RASTER-SPLIT COPPERBAR IRQ HANDLER (100% ZERO-SKIP LOCKSTEP!)
+;   Stage 0 ($2E, line 46): Top rim (Row 0) — MC + smooth $D016 + Royal Blue/LBlue!
+;   Stage 1 ($3A, line 58): Electric Core (Rows 1..3) — Deep Blue/Electric Cyan!
+;   Stage 2 ($51, line 81): Bottom Reflection (Row 4) — Deep Purple/Light Blue!
+;   Stage 3 ($59, line 89): Restore crisp 40-col Hi-Res ($D016=$08) for Rows 5..24,
+;                           then ATOMICALLY step scroll_x + phases + Screen RAM
+;                           together so the VERY NEXT Stage 0 has ZERO 1-frame jump!
+;   Stage 4 ($F8, line 248): Bottom-border Box Pulse + EQ + Flame + ETA + 4-Tune SID!
 ; ============================================================================
 raster_irq_handler:
     asl $d019               ; acknowledge VIC-II raster interrupt
@@ -412,44 +420,134 @@ raster_irq_handler:
     lda irq_stage
     beq _irq_top_scroll
     cmp #1
+    beq _irq_copper_mid
+    cmp #2
+    beq _irq_copper_bot
+    cmp #3
     beq _irq_mid_restore
-    jmp sid_irq_handler     ; Stage 2 ($F8): bottom-border frame update + SID!
+    jmp sid_irq_handler     ; Stage 4 ($F8): bottom-border frame update + SID!
 
-; Stage 0 ($2E, line 46): Enable Multicolor + 38-col smooth $D016 X-scroll for Rows 0..2!
+; Stage 0 ($2E, line 46): Enable Multicolor + 38-col smooth $D016 + Top Copperbar Rim!
 _irq_top_scroll:
     lda scroll_x            ; bits 0..2 = 0..7, bit 3 = 0 (38-column clean edge mask!)
     ora #$10                ; bit 4 = 1 -> VIC-II Multicolor Character Mode!
     sta $d016
-    lda #COL_BLUE           ; iconic C64 deep blue chrome/cyber shadow ($D022)!
+    lda #COL_BLUE           ; Top rim copperbar: Royal Blue ($D022) + Light Blue ($D023)!
     sta $d022
-    lda #COL_CYAN           ; iconic C64 electric cyan midtone ($D023)!
+    lda #COL_LBLUE
     sta $d023
-    lda #$59                ; line 89 = bottom black scanline of Row 4 (40px tall wave!)
+    lda #$3a                ; line 58 = top of Row 1 (Electric Cyan Core!)
     sta $d012
     lda #1
     sta irq_stage
-    jmp $ea81               ; fast exit (no keyboard scan)
+    jmp $ea81
 
-; Stage 1 ($59, line 89): Restore crisp 40-col Hi-Res mode for Rows 5..24!
-;   Then, if lw_dirty != 0, redraw Rows 0..4 safely AFTER they finished scanning out
-;   (lines 90..170 = 100% tear-free & ZERO chance of overrunning $2E on NTSC/PAL!)
+; Stage 1 ($3A, line 58): Middle Copperbar Band (Rows 1..3 = Electric Cyan Plasma Core!)
+_irq_copper_mid:
+    lda #COL_CYAN
+    sta $d023
+    lda #$51                ; line 81 = top of Row 4 (Deep Purple/Light Blue Reflection!)
+    sta $d012
+    lda #2
+    sta irq_stage
+    jmp $ea81
+
+; Stage 2 ($51, line 81): Bottom Copperbar Band (Row 4 = Synthwave Purple/LBlue Rim!)
+_irq_copper_bot:
+    lda #COL_PURPLE
+    sta $d022
+    lda #COL_LBLUE
+    sta $d023
+    lda #$59                ; line 89 = bottom black scanline of Row 4!
+    sta $d012
+    lda #3
+    sta irq_stage
+    jmp $ea81
+
+; Stage 3 ($59, line 89): Restore crisp 40-col Hi-Res mode for Rows 5..24,
+;   then ATOMICALLY advance smooth $D016 + ALL harmonics + metallic plasma sheen
+;   AND redraw Rows 0..4 in exact 1:1 lockstep (ZERO skipping, ZERO tearing!)
 _irq_mid_restore:
     lda #$08                ; 40 columns, Hi-Res, X-scroll = 0!
     sta $d016
     lda #$f8                ; line 248 = bottom border!
     sta $d012
-    lda #2
+    lda #4
     sta irq_stage
-    lda lw_dirty
-    beq _mr_done
+
+    ; Smooth 30 px/sec (1 px every 2 frames) bidirectional glide + living 30 FPS morph!
+    lda frame_tick
+    and #$01
+    beq +
+    jmp _mr_done
++
+
+    lda scroll_dir
+    bne _scr_right
+
+    ; --- Glide LEFT (1 px) ---
+    dec scroll_x
+    bpl _lw_morph_only
+    lda #7
+    sta scroll_x
+    inc ribbon_off          ; 1:1 coarse shift for Row 2 GFX!
+    inc sin_p1              ; +2 = EXACT 1:1 coarse shift for SIN_A (x*2)!
+    inc sin_p1
+    inc sin_p2              ; +3 = EXACT 1:1 coarse shift for SIN_B (x*3)! (ZERO snap!)
+    inc sin_p2
+    inc sin_p2
+    inc col_p               ; +1 = EXACT 1:1 coarse shift for rainbow sheen!
+    jmp _lw_dir_tick
+
+_scr_right:
+    ; --- Glide RIGHT (1 px) ---
+    inc scroll_x
+    lda scroll_x
+    cmp #8
+    bcc _lw_morph_only
     lda #0
-    sta lw_dirty
+    sta scroll_x
+    dec ribbon_off          ; 1:1 reverse coarse shift for Row 2 GFX!
+    dec sin_p1              ; -2 = EXACT 1:1 reverse shift for SIN_A (x*2)!
+    dec sin_p1
+    dec sin_p2              ; -3 = EXACT 1:1 reverse shift for SIN_B (x*3)! (ZERO snap!)
+    dec sin_p2
+    dec sin_p2
+    dec col_p               ; -1 = EXACT 1:1 reverse shift for rainbow sheen!
+
+_lw_dir_tick:
+    dec dir_timer
+    bne _lw_morph_only
+    ; Randomly reverse scroll direction every ~4-10 seconds!
+    lda scroll_dir
+    eor #1
+    sta scroll_dir
+    lda $dc04
+    eor $d012
+    and #$1f
+    clc
+    adc #16
+    sta dir_timer
+
+_lw_morph_only:
+    ; Counter-flowing metallic rainbow sheen (30 Hz) + smooth living wave breathe (15 Hz)!
+    dec col_p
+    lda frame_tick
+    and #$02
+    bne _lw_redraw_now
+    lda scroll_dir
+    bne _lw_m_r
+    dec sin_p2              ; silky 15 Hz counter-twist!
+    jmp _lw_redraw_now
+_lw_m_r:
+    inc sin_p2
+_lw_redraw_now:
     jsr sid_draw_liquid_wave
 _mr_done:
     jmp $ea81
 
 ; ============================================================================
-; Stage 2 ($F8, line 248): Once-per-frame Demoscene FX + Countdown + 4-Tune SID
+; Stage 4 ($F8, line 248): Once-per-frame Box Pulse + EQ + Flame + ETA + 4-Tune SID
 ;   (Kept labeled sid_irq_handler so VICE test harness counts exact frames!)
 ; ============================================================================
 sid_irq_handler:
@@ -460,70 +558,13 @@ sid_irq_handler:
 
     inc frame_tick
 
-    ; --- A. Slower Bidirectional $D016 Ribbon Scroll + Tall 5-Row Sine Morph ---
-    ;        $D016 scrolls 1 px every 4th frame (silky-smooth 1:1 lockstep with ribbon text!);
-    ;        wave morphs gently and randomly reverses direction every ~6-16 seconds!
+    ; --- A. ODD FRAMES: Glowing Neon Phosphor Pulse Chasing ALL THE WAY AROUND the Box! ---
     lda frame_tick
     and #$01
-    bne _fx_box_perimeter_j
-
-    lda frame_tick
-    and #$03
-    bne _lw_skip
-
-    lda scroll_dir
-    bne _scr_right
-    dec scroll_x
-    bpl _chk_lw_morph
-    lda #7
-    sta scroll_x
-    inc ribbon_off          ; exact 1:1 coarse scroll with $D016!
-    inc sin_p1
-    inc sin_p1
-    jmp _lw_dir_tick
-_scr_right:
-    inc scroll_x
-    lda scroll_x
-    cmp #8
-    bcc _chk_lw_morph
-    lda #0
-    sta scroll_x
-    dec ribbon_off          ; exact 1:1 coarse reverse scroll with $D016!
-    dec sin_p1
-    dec sin_p1
-    jmp _lw_dir_tick
-
-_chk_lw_morph:
-    lda frame_tick
-    and #$07
-    bne _lw_skip
-    lda scroll_dir
-    bne _lw_morph_r
-    dec sin_p2              ; gentle counter-moving 2nd harmonic -> living breathing ribbon!
-    jmp _lw_draw
-_lw_morph_r:
-    inc sin_p2
-    jmp _lw_draw
-_lw_dir_tick:
-    dec dir_timer
-    bne _lw_draw
-    ; Reverse scroll direction on random timer expiration (~6-16s random interval)!
-    lda scroll_dir
-    eor #1
-    sta scroll_dir
-    lda $dc04
-    eor $d012
-    and #$1f
-    clc
-    adc #18
-    sta dir_timer
-_lw_draw:
-    lda #1
-    sta lw_dirty            ; defer 5-row redraw to Stage 1 ($59) so $2E is 100% cycle-locked!
-_lw_skip:
-    jmp _fx_eq_bar
-_fx_box_perimeter_j:
+    beq _fx_eq_bar_j
     jmp _fx_box_perimeter
+_fx_eq_bar_j:
+    jmp _fx_eq_bar
 
     ; --- B. ODD FRAMES: Glowing Neon Phosphor Pulse Chasing ALL THE WAY AROUND the Box! ---
     ;        Clockwise perimeter: Top (Row 6) -> Right (Col 39) -> Bottom (Row 20) -> Left (Col 0)
@@ -1177,19 +1218,20 @@ ribbon_off:    .byte 0
 lw_dirty:      .byte 0
 sin_p1:        .byte 0
 sin_p2:        .byte 0
+col_p:         .byte 0
 spr_bob_p:     .byte 0
 wave_pos:      .byte 0
 temp_anim:     .byte 0
 irq_t0:        .byte 0
 irq_t1:        .byte 0
 
-; Ribbon GFX color per wave expansion y_idx (0..16):
-;   0..2 = YELLOW ($07), 3 = CYAN ($03), 4 = BLUE ($06)   [expanded positive lobe!]
-;   5..11 = $00                                            [shrunk/pinched -> GFX HIDDEN!]
-;   12 = BLUE ($06), 13 = CYAN ($03), 14..16 = WHITE ($01) [expanded negative lobe!]
+; Dual-polarity glowing Ribbon GFX color per wave expansion y_idx (0..16):
+;   0..4  = WHITE/YELLOW/RED/PURPLE ($01,$07,$07,$02,$04)  [warm golden positive lobe!]
+;   5..11 = $00                                            [pinched neck -> GFX HIDDEN!]
+;   12..16= BLUE/CYAN/WHITE ($06,$03,$03,$01,$01)          [cool electric negative lobe!]
 RIBBON_COL:
-    .byte $07, $07, $07, $03, $06, $00, $00, $00
-    .byte $00, $00, $00, $00, $06, $03, $01, $01, $01
+    .byte $01, $07, $07, $02, $04, $00, $00, $00
+    .byte $00, $00, $00, $00, $06, $03, $03, $01, $01
 
 FLAME_COLS:
     .byte COL_ORANGE, COL_YELLOW, COL_LRED, COL_YELLOW, COL_RED, COL_ORANGE, COL_WHITE, COL_YELLOW
