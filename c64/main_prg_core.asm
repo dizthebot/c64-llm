@@ -118,8 +118,9 @@ start:
     lda #$36                ; Bank out BASIC ROM ($A000-$BFFF -> RAM!)
     sta $01
 
+    lda #1
+    sta llm_sample_mode     ; exact deterministic BitNet argmax!
     lda #0
-    sta llm_sample_mode
     sta cur_ch
     sta cur_sub
     lda #$64
@@ -157,10 +158,6 @@ modal_wait:
     beq _m_mute
     cmp #$89
     beq _m_mute
-    cmp #$87                ; F5 HOT/COLD toggle live even while modal is open!
-    beq _m_temp
-    cmp #$8b
-    beq _m_temp
     jsr mix_hardware_entropy
     jsr sfx_enter
     jsr ui_show_how_can_i_help
@@ -168,13 +165,6 @@ modal_wait:
 _m_mute:
     jsr sid_toggle_mute
     jsr sfx_fkey
-    jmp modal_wait
-_m_temp:
-    lda llm_sample_mode
-    eor #1
-    sta llm_sample_mode
-    jsr sfx_fkey
-    jsr ui_draw_temp_icon
     jmp modal_wait
 
 mix_hardware_entropy:

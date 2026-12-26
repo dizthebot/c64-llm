@@ -263,7 +263,7 @@ ui_enter_main:
     cpx #20
     bne -
 
-    ; Row 24 Hacker Function Key bar (" [F1]SID [F3]TOPICS [F5]TEMP [F7]RAND ? ")
+    ; Row 24 Hacker Function Key bar ("     [F1]SID   [F3]TOPICS   [F7]RAND ?  ")
     ldx #39
 -   lda STR_FOOTER,x
     sta SCREEN_RAM + 24*40,x
@@ -272,13 +272,12 @@ ui_enter_main:
     dex
     bpl -
 
-    ; Highlight [F1], [F3], [F5], [F7] brackets in bright Cyan!
+    ; Highlight [F1], [F3], [F7] brackets in bright Cyan!
     ldx #3
 -   lda #COL_CYAN
-    sta COLOR_RAM + 24*40 + 1,x
-    sta COLOR_RAM + 24*40 + 9,x
-    sta COLOR_RAM + 24*40 + 20,x
-    sta COLOR_RAM + 24*40 + 29,x
+    sta COLOR_RAM + 24*40 + 5,x
+    sta COLOR_RAM + 24*40 + 15,x
+    sta COLOR_RAM + 24*40 + 28,x
     dex
     bpl -
 
@@ -286,7 +285,7 @@ ui_enter_main:
     rts
 
 ; ----------------------------------------------------------------------------
-; ui_draw_header: Update Row 5 Title + Flame/Ice + Equalizer & Row 6 [ TOPIC: ... ]
+; ui_draw_header: Update Row 5 Title + Equalizer & Row 6 [ TOPIC: ... ]
 ; ----------------------------------------------------------------------------
 ui_draw_header:
     ldx #39
@@ -336,31 +335,6 @@ ui_draw_header:
     iny
     cpy #11
     bne -
-
-ui_draw_temp_icon:
-    ; Draw single animated Flame / Ice Crystal GFX badge on Row 5 cols 25..27 (beside equalizer!)
-    lda #$1b                ; '['
-    sta SCREEN_RAM + 5*40 + 25
-    lda #$1d                ; ']'
-    sta SCREEN_RAM + 5*40 + 27
-    lda llm_sample_mode
-    bne _hm_cold
-    lda #COL_RED
-    sta COLOR_RAM + 5*40 + 25
-    sta COLOR_RAM + 5*40 + 27
-    lda #TILE_FLAME0
-    sta SCREEN_RAM + 5*40 + 26
-    lda #COL_YELLOW
-    sta COLOR_RAM + 5*40 + 26
-    rts
-_hm_cold:
-    lda #COL_LBLUE
-    sta COLOR_RAM + 5*40 + 25
-    sta COLOR_RAM + 5*40 + 27
-    lda #TILE_ICE0
-    sta SCREEN_RAM + 5*40 + 26
-    lda #COL_CYAN
-    sta COLOR_RAM + 5*40 + 26
     rts
 
 ; ----------------------------------------------------------------------------
@@ -439,15 +413,10 @@ ui_show_modal:
     lda #COL_LGRAY
     sta COLOR_RAM + 14*40 + 3,x
 
-    lda STR_M_K2,x
+    lda STR_M_K3,x
     sta SCREEN_RAM + 15*40 + 3,x
     lda #COL_LGRAY
     sta COLOR_RAM + 15*40 + 3,x
-
-    lda STR_M_K3,x
-    sta SCREEN_RAM + 16*40 + 3,x
-    lda #COL_LGRAY
-    sta COLOR_RAM + 16*40 + 3,x
 
     lda STR_M_L7,x
     sta SCREEN_RAM + 17*40 + 3,x
@@ -465,34 +434,12 @@ ui_show_modal:
     dex
     bpl -
 
-    ; Highlight "F1 SID", "F3 TOPICS", "F5 TEMP", "F7 RAND ?" key labels in Bright Cyan!
+    ; Highlight "F1 SID", "F3 TOPICS", "F7 RAND ?" key labels in Bright Cyan!
     ldx #8
 -   lda #COL_CYAN
     sta COLOR_RAM + 13*40 + 4,x
     sta COLOR_RAM + 14*40 + 4,x
     sta COLOR_RAM + 15*40 + 4,x
-    sta COLOR_RAM + 16*40 + 4,x
-    dex
-    bpl -
-
-    ; Embed real pixel-art Flame & Ice Crystal icons right inside Row 15 of the modal!
-    lda #TILE_FLAME0
-    sta SCREEN_RAM + 15*40 + 15
-    lda #COL_ORANGE
-    sta COLOR_RAM + 15*40 + 15
-    ldx #5
-    lda #COL_YELLOW
--   sta COLOR_RAM + 15*40 + 16,x
-    dex
-    bpl -
-
-    lda #TILE_ICE0
-    sta SCREEN_RAM + 15*40 + 27
-    lda #COL_WHITE
-    sta COLOR_RAM + 15*40 + 27
-    ldx #4
-    lda #COL_CYAN
--   sta COLOR_RAM + 15*40 + 28,x
     dex
     bpl -
 
@@ -1145,12 +1092,6 @@ _rq_poll:
 +   cmp #$8a
     bne +
     jmp _rq_f3
-+   cmp #$87
-    bne +
-    jmp _rq_f5
-+   cmp #$8b
-    bne +
-    jmp _rq_f5
 +   cmp #$88
     bne +
     jmp _rq_f7
@@ -1218,14 +1159,6 @@ _rq_f3:
     jsr ui_show_topics
     jmp _rq_loop
 
-_rq_f5:
-    lda llm_sample_mode
-    eor #1
-    sta llm_sample_mode
-    jsr sfx_fkey
-    jsr ui_draw_temp_icon   ; update ONLY flame/ice icon (keep F3 TOPICS & equalizer intact!)
-    jmp _rq_loop
-
 _rq_f7:
     ldx input_len
     lda #$20
@@ -1283,19 +1216,18 @@ STR_M_L3:
     .text " Trained on 33 topics, 8 chapters "
     .endif
 
-STR_STATUS_R2: .text " C64 PROGRAMMER'S LLM    [ ] [........] "
+STR_STATUS_R2: .text " C64 PROGRAMMER'S LLM        [........] "
 STR_TOPIC_TAG: .text "[ TOPIC:             ]"
 STR_READY:     .text " ASK A QUESTION (OR F3 FOR TOPICS):     "
 STR_THINKING:  .text " THINKING... 2s  [........]  (TOK 0/2)  "
 STR_STREAMING: .text " STREAMING NEURAL OUTPUT...             "
-STR_FOOTER:    .text " [F1]SID [F3]TOPICS [F5]TEMP [F7]RAND ? "
+STR_FOOTER:    .text "     [F1]SID   [F3]TOPICS   [F7]RAND ?  "
 
 ; 34-char centered modal lines (cols 3..36 inside cols 2..37 box!)
 STR_M_L1:      .text "       C64 PROGRAMMER'S LLM       "
 STR_M_L4:      .text " 6510, VIC-II, SID, BASIC & POKEs "
 STR_M_K1:      .text " F1 SID   : Mute / unmute music   "
 STR_M_KT:      .text " F3 TOPICS: Browse askable topics "
-STR_M_K2:      .text " F5 TEMP  : *varied  /  *exact    "
 STR_M_K3:      .text " F7 RAND ?: Ask a random question "
 STR_M_L7:      .text "     [PRESS ANY KEY TO START]     "
 
@@ -1330,7 +1262,7 @@ TOP_ROWS_P2:
 STR_TOP_FTR:   .text "A=Side A  B=Side B  F3=Next  F7=Rand"
 STR_D64_LOAD:  .text " LOADING E00 EXPERT FROM 1541 DISK...   "
 STR_SWAP_L1:   .text "      INSERT DISK SIDE ? IN #8      "
-STR_SWAP_L2:   .text "   In VICE: press Option+N / Alt+N  "
+STR_SWAP_L2:   .text "   In VICE: Attach Disk in Drive 8  "
 STR_SWAP_L3:   .text "     Then press any key to load     "
 STR_REFUSAL_1: .text "Sorry, I do not know what you mean. "
 STR_REFUSAL_2: .text "Try F3 for topics or F7.            "

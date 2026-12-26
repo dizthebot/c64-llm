@@ -21,7 +21,7 @@ Every question you type runs end-to-end through **learned integer-only neural we
    - Follow-up questions in the same chapter hit RAM cache (**0 ms** disk load). Works seamlessly with **either 1 single 1541 drive (`#8`)** — prompting **`INSERT DISK SIDE B / A IN #8`** when you cross sides — **or 2 drives (`#8` Side A + `#9` Side B)** with zero disk swapping (`make play` mounts both automatically!).
 4. **Demoscene Hacker UI, Tall 5-Row Sine-Wave GFX Ribbon & 3-Voice SID ([make_demo_scroller.py](python/make_demo_scroller.py), [sid_music.asm](c64/sid_music.asm), [ui_prg.asm](c64/ui_prg.asm)):**
    - **5-Row (40 px tall!) Live Twin-Interlocking 3D Plasma Sine-Wave GFX Ribbon** (`$D016` multicolor smooth scroll + dual-harmonic 6502 morphing, slower drift, random direction reversals every ~6–16 seconds, zero sprites): leverages VIC-II's per-cell Hi-Res-in-Multicolor hardware mode so custom 8×8 C64 pixel-art motifs (**Commodore `C=` logo, 6510/SID DIP chip, 3-layer neural network, SID synth waveforms, 1541 5.25" floppy disk, and demoscene circuit chevrons**) smoothly reveal (fading Blue → Cyan → Yellow/White) whenever the twin ribbons expand open, and vanish cleanly whenever the wave pinches shut!
-   - **5-state VIC-II Raster-Split Copperbar IRQ (`$2E → $3A → $51 → $59 → $F8`)** seamlessly separating the 40-px multicolor plasma banner from the crisp 40-column Hi-Res Hacker Terminal, with static glowing neon green/cyan perimeter accents on all 4 box edges, animated **Flame (varied) / Ice Crystal (exact)** temperature icon, and live **8-bar SID / Neural Equalizer**.
+   - **5-state VIC-II Raster-Split Copperbar IRQ (`$2E → $3A → $51 → $59 → $F8`)** seamlessly separating the 40-px multicolor plasma banner from the crisp 40-column Hi-Res Hacker Terminal, with static glowing neon green/cyan perimeter accents on all 4 box edges and a live **8-bar SID / Neural Equalizer**.
    - **3-Voice Hubbard/Galway/Tel SID Engine:** 4 rotating compositions (*1982 Groove*, *Neon Hero*, *Midnight Bell*, *Bit Funk 64*) with Voice 3 synthesized Simmons Kick/Snare/Hi-Hat drums (auto-ducking for typing/token SFX), 1-frame biting attack transients, delayed vibrato, and dual-voice PWM.
 
 ---
@@ -45,7 +45,6 @@ make play-1541
   - *Side B:* `what is chrout`, `how does a for loop work`, `what is mid$`, `what is poke 53280`, `what is $0001`, `1541 bam track 18`, `user port pinout`, `how to open top and bottom borders`
 - **`F1`** — Mute / unmute 3-voice 50 Hz C64 SID music (equalizer drops flat when muted)
 - **`F3`** — **`TOPICS`**: browse all **16 chapters / 640 topics** (press `F3` again to toggle Page 1 / Page 2)
-- **`F5`** — **`TEMP`**: toggle animated **Flame** (varied Top-3 neural sampling) vs. **Ice Crystal** (exact deterministic argmax)
 - **`F7`** — **`RAND ?`**: ask a random 1982 *Programmer's Reference Guide* question
 - **Single-drive mode (`#8` only):** If you only attach Side A to Drive `#8`, the app automatically prompts **`INSERT DISK SIDE B / A IN #8`** whenever you ask for a chapter on the other side (attach the other `.d64` via VICE's **File → Attach disk image → Drive 8** and press any key).
 

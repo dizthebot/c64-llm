@@ -632,7 +632,7 @@ sid_irq_handler:
 _fx_eq_bar:
     lda frame_tick
     and #$03
-    bne _fx_temp_icon
+    bne _eta_chk
     ldx #7
 _eq_lp:
     ; Combine live SID filter/arp + frame_tick (+ boost when eq_thinking != 0!)
@@ -673,39 +673,6 @@ _eq_draw:
     sta SCREEN_RAM + 5*40 + 30,x
     dex
     bpl _eq_lp
-
-    ; --- C2. Single Live Animated Flame / Ice Crystal GFX on Row 5 col 26 (beside equalizer!) ---
-_fx_temp_icon:
-    lda frame_tick
-    and #$07
-    bne _eta_chk
-    inc temp_anim
-    lda temp_anim
-    and #$03
-    tax
-    lda temp_anim
-    and #$07
-    tay
-    lda llm_sample_mode
-    bne _fx_cold_one
-
-    ; Varied: single flickering flame ($F6..$F9) in Orange/Yellow/Red/White!
-    txa
-    clc
-    adc #TILE_FLAME0
-    sta SCREEN_RAM + 5*40 + 26
-    lda FLAME_COLS,y
-    sta COLOR_RAM + 5*40 + 26
-    jmp _eta_chk
-
-    ; Exact: single shimmering ice crystal ($FA..$FD) in Cyan/Light Blue/White!
-_fx_cold_one:
-    txa
-    clc
-    adc #TILE_ICE0
-    sta SCREEN_RAM + 5*40 + 26
-    lda ICE_COLS,y
-    sta COLOR_RAM + 5*40 + 26
 
     ; --- D. Live Raster-Timed "Time to Answer" Countdown on Row 21 ---
 _eta_chk:
@@ -1225,11 +1192,6 @@ irq_t1:        .byte 0
 RIBBON_COL:
     .byte $01, $07, $07, $02, $04, $00, $00, $00
     .byte $00, $00, $00, $00, $06, $03, $03, $01, $01
-
-FLAME_COLS:
-    .byte COL_ORANGE, COL_YELLOW, COL_LRED, COL_YELLOW, COL_RED, COL_ORANGE, COL_WHITE, COL_YELLOW
-ICE_COLS:
-    .byte COL_CYAN, COL_LBLUE, COL_WHITE, COL_CYAN, COL_LBLUE, COL_CYAN, COL_WHITE, COL_BLUE
 
 ; 32-entry Shimmering Hacker Color Wave Table (Dark Gray -> Green -> LGreen -> Cyan -> White!)
 WAVE_COLS_R0:
