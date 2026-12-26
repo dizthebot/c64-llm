@@ -1,0 +1,25 @@
+# Python virtual environment & bytecode
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Build outputs, trained checkpoints & VICE test screenshots
+build/
+*.pt
+*.lbl
+
+# Auto-generated 6502 binary assets (rebuilt via `make export` / `make scroller`)
+c64/gen_d64/
+
+# Downloaded external reference manuals
+data/raw/
+
+# VICE / OS / Editor scratch files
+monitor.log
+*.log
+.DS_Store
+.vscode/
+.idea/
+*.swp

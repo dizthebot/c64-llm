@@ -1,0 +1,33 @@
+PYTHON := .venv/bin/python
+
+.PHONY: all scroller train export d64 test play play-1541 clean
+
+all: d64
+
+scroller:
+	$(PYTHON) python/make_demo_scroller.py
+
+train:
+	$(PYTHON) -u python/train_d64.py
+
+export:
+	$(PYTHON) python/export_d64.py
+
+d64:
+	64tass -C -a -l build/c64prg_d64.lbl -o build/c64prg_d64.prg c64/main_prg_d64.asm
+	$(PYTHON) python/export_d64.py --disks-only
+	@ls -lh build/c64prg_llm_a.d64 build/c64prg_llm_b.d64 build/c64prg_llm.vfl
+
+test: d64
+	$(PYTHON) python/test_d64_vice.py
+
+# Play Double-Sided 1541 Edition (640 Topics!) with fast virtual drive + Side A/B fliplist (Option+N / Alt+N)
+play:
+	x64sc -silent +truedrive -virtualdev -flipname build/c64prg_llm.vfl -autostart build/c64prg_llm_a.d64
+
+# Play Double-Sided 1541 Edition with authentic cycle-exact 1541-II True Drive Emulation
+play-1541:
+	x64sc -silent -truedrive -flipname build/c64prg_llm.vfl -autostart build/c64prg_llm_a.d64
+
+clean:
+	rm -rf build/c64prg_d64.* build/c64prg_llm* build/d64_*.png build/demo_scroller_preview.png
