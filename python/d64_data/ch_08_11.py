@@ -126,11 +126,13 @@ ITEMS: List[QAItem] = [
         name="BAS_FRE",
         prompts=[
             "fre(0) function",
+            "what is fre(0)",
             "what does fre do",
             "check free basic ram",
+            "how can i check free memory",
+            "check free memory basic",
             "fre(0) negative number 65536",
             "fre basic v2",
-            "how much free basic memory",
         ],
         answer="FRE(0) runs garbage collection and returns free BASIC RAM as signed 16-bit; add 65536 if negative.",
     ),
@@ -140,6 +142,8 @@ ITEMS: List[QAItem] = [
         prompts=[
             "rnd function",
             "random numbers in basic",
+            "how to generate random numbers",
+            "generate random number c64",
             "rnd(1) vs rnd(0) vs rnd(-1)",
             "seed random generator basic",
             "rnd basic v2",
@@ -545,6 +549,7 @@ ITEMS: List[QAItem] = [
         ch=9,
         name="KRN_OVERVIEW",
         prompts=[
+            "kernal",
             "kernal rom overview",
             "kernal jump table $ff81 $fff3",
             "where is kernal rom $e000",
@@ -909,6 +914,7 @@ ITEMS: List[QAItem] = [
         ch=9,
         name="KRN_CHROUT",
         prompts=[
+            "$ffd2",
             "chrout $ffd2",
             "kernal chrout routine",
             "jsr $ffd2",
@@ -1593,6 +1599,7 @@ ITEMS: List[QAItem] = [
         ch=11,
         name="D1541_SPECS",
         prompts=[
+            "1541",
             "1541 disk drive specs",
             "1541 capacity tracks sectors",
             "how many blocks free on 1541",
@@ -1739,7 +1746,7 @@ ITEMS: List[QAItem] = [
             "save @0: replace bug 1541",
             "save with replace cbm dos bug",
             "overwrite file on 1541 disk",
-            "why is save @0: dangerous",
+            "save program to disk",
             "save command 1541",
             "save @0: corruption bug",
         ],

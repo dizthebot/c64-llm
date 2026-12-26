@@ -62,16 +62,18 @@ CHAPTERS_16: List[Tuple[int, int, str, str, str]] = [
 
 STOPWORDS = {
     "a", "an", "the", "is", "are", "was", "were", "be", "am", "to", "of",
-    "in", "on", "at", "for", "with", "by", "from", "as", "it", "its", "this",
+    "in", "on", "at", "with", "by", "from", "as", "it", "its", "this",
     "that", "my", "me", "you", "your", "i", "we", "they", "do", "does", "did",
     "has", "have", "had", "can", "could", "would", "should", "will", "about",
-    "please", "tell", "explain", "describe", "give", "into", "some", "any",
-    "there", "their", "so", "if", "or", "and", "but", "all", "s", "t",
-    "use", "used", "using", "supported", "support", "available", "possible",
-    "exist", "exists", "work", "works", "working", "mean", "means", "meaning",
-    "need", "want", "know", "kind", "kinds", "type", "types", "stand",
-    "thing", "things", "different", "actually", "just", "really",
-    "called", "located", "stored", "maximum", "total", "number", "count",
+    "what", "how", "where", "when", "why", "which", "much", "many", "big",
+    "between", "difference", "please", "tell", "explain", "describe", "give",
+    "into", "some", "any", "there", "their", "so", "or", "and", "but", "all",
+    "s", "t", "use", "used", "using", "supported", "support", "available",
+    "possible", "exist", "exists", "work", "works", "working", "mean",
+    "means", "meaning", "need", "want", "know", "kind", "kinds", "type",
+    "types", "stand", "thing", "things", "different", "actually", "just",
+    "really", "called", "located", "stored", "maximum", "total", "number",
+    "count",
 }
 
 PROPER_CASE: Dict[str, str] = {

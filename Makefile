@@ -1,6 +1,6 @@
 PYTHON := .venv/bin/python
 
-.PHONY: all scroller train export d64 test play play-1541 clean
+.PHONY: all scroller train export d64 qc test play play-1541 clean
 
 all: d64
 
@@ -17,6 +17,9 @@ d64:
 	64tass -C -a -l build/c64prg_d64.lbl -o build/c64prg_d64.prg c64/main_prg_d64.asm
 	$(PYTHON) python/export_d64.py --disks-only
 	@ls -lh build/c64prg_llm_a.d64 build/c64prg_llm_b.d64 build/c64prg_llm.vfl
+
+qc:
+	$(PYTHON) python/qc_eval.py
 
 test: d64
 	$(PYTHON) python/test_d64_vice.py

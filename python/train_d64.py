@@ -263,17 +263,28 @@ def train_expert_bitnet(
 
 
 def expand_samples_2hash(items: List[QAItem], bf: bytes, label_fn) -> List[Tuple[List[int], int, bool]]:
+    from collections import Counter
     out = []
+    word_lbls: Dict[str, Counter] = {}
     for idx, it in enumerate(items):
         lbl = label_fn(idx, it)
         for p in it.prompts:
             words = tokenize_prompt_words(p)
             pids = encode_prompt_2hash(p, bf)
             out.append((pids, lbl, True))
+            out.append((pids, lbl, False))   # 2x weight on exact training prompts!
+            for w in words:
+                word_lbls.setdefault(w, Counter())[lbl] += 1
             if len(words) >= 3:
                 out.append((encode_prompt_2hash(" ".join(words[1:]), bf), lbl, False))
             if len(words) >= 4:
                 out.append((encode_prompt_2hash(" ".join(words[:-1]), bf), lbl, False))
+    # Auto-add single-word (k=1) samples ONLY for 100% unambiguous single-class words!
+    for w, cnt in word_lbls.items():
+        if len(w) < 3 or len(cnt) != 1:
+            continue
+        top_lbl = next(iter(cnt))
+        out.append((encode_prompt_2hash(w, bf), top_lbl, False))
     return out
 
 
@@ -354,6 +365,9 @@ def main() -> None:
         )
         torch.save(sub_d, out_dir / f"sub_enc_e{ch:02d}.pt")
         print(f"  [{fname} SUB] {title} 512->12->40 int4/int8: {sok}/{stot} ({100*sok/stot:.2f}%)", flush=True)
+
+        if "--encoders-only" in sys.argv:
+            continue
 
         seqs = [
             [DEC_GRP_BASE + (i // 5), DEC_ITEM_BASE + (i % 5)]

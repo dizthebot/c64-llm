@@ -21,7 +21,8 @@ ITEMS: List[QAItem] = [
         4, "VIC_OVERVIEW",
         [
             "what is vic-ii", "what is vic", "vic-ii overview", "c64 video chip",
-            "what is 6567 6569", "vic-ii specs",
+            "what graphics chip does c64 use", "how many colors does c64 have",
+            "c64 16 colors", "what is 6567 6569", "vic-ii specs",
         ],
         "MOS 6567/6569 VICII at $D000 gives 16 colors, 40x25 text, 320x200 bitmap, and 8 sprites.",
     ),
@@ -670,8 +671,8 @@ ITEMS: List[QAItem] = [
     QAItem(
         6, "SID_OVERVIEW",
         [
-            "what is sid", "what is 6581", "how many channels sid", "how many voices sid",
-            "sid sound chip overview", "what is $d400 54272",
+            "sid", "$d400", "what is sid", "what is 6581", "how many channels sid",
+            "how many voices sid", "sid sound chip overview", "what is $d400 54272",
         ],
         "6581 SID by Bob Yannes at $D400 (54272) has 3 voices, 4 waves, ADSR, and analog filter.",
     ),
@@ -994,7 +995,7 @@ ITEMS: List[QAItem] = [
     QAItem(
         7, "BAS_OVERVIEW",
         [
-            "what is basic v2", "c64 basic overview", "38911 basic bytes free",
+            "basic", "what is basic v2", "c64 basic overview", "38911 basic bytes free",
             "where is basic rom", "ready prompt basic",
         ],
         "BASIC V2 is in 8 KB ROM at $A000-$BFFF with READY. and 38911 byte free ($0801-$9FFF).",
@@ -1002,7 +1003,7 @@ ITEMS: List[QAItem] = [
     QAItem(
         7, "BAS_PRINT",
         [
-            "basic print", "print command basic", "semicolon vs comma print",
+            "print", "basic print", "print command basic", "semicolon vs comma print",
             "question mark print basic", "how to format print output",
         ],
         "PRINT (or ?) prints values; ; joins with no space, , uses 10 col tab, end ; stays on line.",
@@ -1050,7 +1051,7 @@ ITEMS: List[QAItem] = [
     QAItem(
         7, "BAS_GOTO",
         [
-            "basic goto", "goto command basic", "unconditional jump basic",
+            "goto", "basic goto", "goto command basic", "unconditional jump basic",
             "jump to line number", "goto vs gosub",
         ],
         "GOTO line jumps to a line number without pushing return on the stack.",
@@ -1074,8 +1075,8 @@ ITEMS: List[QAItem] = [
     QAItem(
         7, "BAS_FOR_NEXT",
         [
-            "for loop", "for/next", "for to step next basic",
-            "how to write loop basic", "negative step for loop",
+            "for", "for loop", "for/next", "for to step next basic",
+            "how does a for loop work", "how to write loop basic", "negative step for loop",
         ],
         "FOR I=1 TO 10 STEP 2: loop to NEXT I; STEP defaults to 1 or negative.",
     ),
@@ -1146,7 +1147,7 @@ ITEMS: List[QAItem] = [
     QAItem(
         7, "BAS_POKE_PEEK",
         [
-            "poke and peek", "what is poke", "what is peek",
+            "poke", "peek", "poke and peek", "what is poke", "what is peek",
             "poke syntax basic", "read write memory basic",
         ],
         "POKE addr,val writes byte 0-255 to 0-65535; PEEK(addr) reads byte at addr for IO.",
@@ -1154,7 +1155,7 @@ ITEMS: List[QAItem] = [
     QAItem(
         7, "BAS_SYS",
         [
-            "basic sys", "sys command basic", "call machine language basic",
+            "sys", "basic sys", "sys command basic", "call machine language basic",
             "sys 49152", "return from sys rts",
         ],
         "SYS addr calls 6510 machine code at 0-65535; end code with RTS to return to BASIC.",

@@ -1278,17 +1278,10 @@ _top3_next:
     beq +
     jmp _ret_top1           ; diff >= 256 -> overwhelming winner!
 +   lda zp_tmp0
-    .if IS_D64_BUILD == 1
-    cmp #40
+    cmp #10
     bcc +
-    jmp _ret_top1
-+   lsr                     ; wider temperature (T=2.0 on 640-topic BitNets!)
-    .else
-    cmp #14
-    bcc +
-    jmp _ret_top1           ; diff >= 14 -> factual lock (zero nonsensical drift!)
+    jmp _ret_top1           ; diff >= 10 -> factual lock (zero off-topic drift!)
 +
-    .endif
     ; If top1 is EOS and diff >= 4, pick EOS cleanly!
     ldy zp_top1_tok
     cpy #TOK_WORD_START
