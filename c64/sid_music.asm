@@ -546,32 +546,12 @@ _lw_redraw_now:
 _mr_done:
     jmp $ea81
 
-; ============================================================================
-; Stage 4 ($F8, line 248): Once-per-frame Box Pulse + EQ + Flame + ETA + 4-Tune SID
-;   (Kept labeled sid_irq_handler so VICE test harness counts exact frames!)
-; ============================================================================
-sid_irq_handler:
-    lda #$2e
-    sta $d012
-    lda #0
-    sta irq_stage
-
-    inc frame_tick
-
-    ; --- A. ODD FRAMES: Glowing Neon Phosphor Pulse Chasing ALL THE WAY AROUND the Box! ---
-    lda frame_tick
-    and #$01
-    beq _fx_eq_bar_j
-    jmp _fx_box_perimeter
-_fx_eq_bar_j:
-    jmp _fx_eq_bar
-
-    ; --- B. ODD FRAMES: Glowing Neon Phosphor Pulse Chasing ALL THE WAY AROUND the Box! ---
-    ;        Clockwise perimeter: Top (Row 6) -> Right (Col 39) -> Bottom (Row 20) -> Left (Col 0)
-_fx_box_perimeter:
-    inc wave_pos
-    lda wave_pos
-    and #$1f
+; ----------------------------------------------------------------------------
+; sid_draw_box_highlights: Paint static neon green/cyan/white phosphor accents
+;   around all 4 edges of the terminal box (called once in ui_enter_main!)
+; ----------------------------------------------------------------------------
+sid_draw_box_highlights:
+    lda #24                 ; balanced static highlight phase across all 4 box edges!
     sta wave_pos
 
     ; 1. Top border right of [ TOPIC: ... ] (Row 6, cols 24..38, plus col 1)
@@ -597,7 +577,7 @@ _bp_top:
     dex
     bpl _bp_top
 
-    ; 2. Right vertical wall (Col 39, Rows 7..19 -> perim 39..51, moving DOWN!)
+    ; 2. Right vertical wall (Col 39, Rows 7..19 -> perim 39..51)
     .for r = 7, r < 20, r += 1
         lda #(32 + r)
         sec
@@ -608,7 +588,7 @@ _bp_top:
         sta COLOR_RAM + r*40 + 39
     .next
 
-    ; 3. Bottom border (Row 20, cols 38..1 -> perim 52..89, moving LEFT!)
+    ; 3. Bottom border (Row 20, cols 38..1 -> perim 52..89)
     ldx #37                 ; x=0..37 -> col = 1+x, perim = 89 - x
 _bp_bot:
     lda #89
@@ -624,7 +604,7 @@ _bp_bot:
     dex
     bpl _bp_bot
 
-    ; 4. Left vertical wall (Col 0, Rows 19..7 -> perim 90..102, moving UP!)
+    ; 4. Left vertical wall (Col 0, Rows 19..7 -> perim 90..102)
     .for r = 7, r < 20, r += 1
         lda #(109 - r)
         sec
@@ -634,6 +614,19 @@ _bp_bot:
         lda WAVE_COLS_R0,y
         sta COLOR_RAM + r*40 + 0
     .next
+    rts
+
+; ============================================================================
+; Stage 4 ($F8, line 248): Once-per-frame EQ + Flame + ETA + 4-Tune SID
+;   (Kept labeled sid_irq_handler so VICE test harness counts exact frames!)
+; ============================================================================
+sid_irq_handler:
+    lda #$2e
+    sta $d012
+    lda #0
+    sta irq_stage
+
+    inc frame_tick
 
     ; --- C. Live 8-Bar SID Audio / Neural Activity Equalizer on Row 5 (cols 30..37) ---
 _fx_eq_bar:

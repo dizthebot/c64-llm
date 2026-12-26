@@ -281,6 +281,8 @@ ui_enter_main:
     sta COLOR_RAM + 24*40 + 29,x
     dex
     bpl -
+
+    jsr sid_draw_box_highlights ; paint static green/cyan/white perimeter accents once!
     rts
 
 ; ----------------------------------------------------------------------------
