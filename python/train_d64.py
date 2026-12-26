@@ -38,6 +38,10 @@ from d64_data.common import (
     MAX_SEQ_LEN,
     NUM_EXPERTS,
     REFUSAL_CLASS,
+    ROUTER_DH,
+    ROUTER_VOCAB,
+    SUB_VOCAB,
+    SYNONYM_MAP,
     TOPICS_PER_EXPERT,
     QAItem,
     build_bloom_filter,
@@ -62,9 +66,10 @@ class Int4FactorizedNet(nn.Module):
       score[c] = ((sum_j W2[c, j] * h[j]) >> 5) + b2[c]
     """
 
-    def __init__(self, n_classes: int, d_h: int):
+    def __init__(self, n_classes: int, d_h: int, vocab_size: int = MAX_IN_VOCAB):
         super().__init__()
-        self.emb = nn.Embedding(MAX_IN_VOCAB, d_h)
+        self.vocab_size = vocab_size
+        self.emb = nn.Embedding(vocab_size, d_h)
         self.b1 = nn.Parameter(torch.zeros(d_h))
         self.w2 = nn.Parameter(torch.empty(n_classes, d_h))
         self.b2 = nn.Parameter(torch.zeros(n_classes))
@@ -111,11 +116,12 @@ def eval_int4_net(d: Dict[str, np.ndarray], samples: List[Tuple[List[int], int]]
         d["w2"].astype(np.int32),
         d["b2"].astype(np.int32),
     )
+    v_mask = emb.shape[0] - 1
     ok = 0
     for toks, lbl in samples:
         u = b1.copy()
         for t in toks:
-            u += emb[t]
+            u += emb[t & v_mask]
         h = np.clip(u, 0, 127)
         pred = int(np.argmax(((w2 @ h) >> 5) + b2))
         if pred == lbl:
@@ -127,12 +133,14 @@ def train_int4_classifier(
     samples: List[Tuple[List[int], int, bool]],
     n_classes: int,
     d_h: int,
+    vocab_size: int = MAX_IN_VOCAB,
     epochs: int = 380,
     seed: int = 42,
     unk_cls: int | None = None,
 ) -> Tuple[Dict[str, np.ndarray], int, int]:
     set_seed(seed)
-    net = Int4FactorizedNet(n_classes, d_h)
+    net = Int4FactorizedNet(n_classes, d_h, vocab_size=vocab_size)
+    v_mask = vocab_size - 1
     opt = torch.optim.AdamW(net.parameters(), lr=3e-2, weight_decay=1e-3)
     N = len(samples)
     q_start = int(epochs * 0.72)
@@ -142,7 +150,7 @@ def train_int4_classifier(
         mask = np.zeros((N, MAX_PROMPT_TOKS), dtype=np.float32)
         y = np.zeros((N,), dtype=np.int64)
         for i, (toks, lbl, _) in enumerate(samples):
-            t_cur = list(toks)
+            t_cur = [t & v_mask for t in toks]
             # Word-pair dropout (drop one 2-hash word from 3+ word prompts)
             if ep < q_start and len(t_cur) >= 6 and (IN_UNK not in t_cur) and random.random() < 0.16:
                 n_words = len(t_cur) // 2
@@ -279,6 +287,23 @@ def expand_samples_2hash(items: List[QAItem], bf: bytes, label_fn) -> List[Tuple
                 out.append((encode_prompt_2hash(" ".join(words[1:]), bf), lbl, False))
             if len(words) >= 4:
                 out.append((encode_prompt_2hash(" ".join(words[:-1]), bf), lbl, False))
+            # Systematic C64 domain synonym augmentation across ALL 640 topics!
+            syn_added = 0
+            for wi, w in enumerate(words):
+                alts = SYNONYM_MAP.get(w)
+                if not alts:
+                    continue
+                for alt in alts:
+                    if alt == "memory" and len(words) < 2:
+                        continue
+                    sw = list(words)
+                    sw[wi] = alt
+                    out.append((encode_prompt_2hash(" ".join(sw), bf), lbl, False))
+                    syn_added += 1
+                    if syn_added >= 4:
+                        break
+                if syn_added >= 4:
+                    break
     # Auto-add single-word (k=1) samples ONLY for 100% unambiguous single-class words!
     for w, cnt in word_lbls.items():
         if len(w) < 3 or len(cnt) != 1:
@@ -309,11 +334,11 @@ def main() -> None:
         arg = sys.argv[sys.argv.index("--experts") + 1]
         only_experts = {int(x) for x in arg.split(",")}
 
-    # 1. Train Always-Resident Top-Level 16-Chapter Neural MoE Router (512 -> 24 -> 17 int4/int8 = 6.4 KB!)
+    # 1. Train Always-Resident Top-Level 16-Chapter Neural MoE Router (1024 -> 12 -> 17 int4/int8 = 6.2 KB!)
     if "--skip-router" not in sys.argv and only_experts is None:
-        print("\n=== 1. TRAINING TOP-LEVEL 16-CHAPTER NEURAL MoE ROUTER (512->24->17 int4/int8) ===", flush=True)
+        print(f"\n=== 1. TRAINING TOP-LEVEL 16-CHAPTER NEURAL MoE ROUTER ({ROUTER_VOCAB}->{ROUTER_DH}->17 int4/int8) ===", flush=True)
         r_samples = expand_samples_2hash(all_items, bf, lambda _, it: it.ch)
-        for _ in range(60):
+        for _ in range(80):
             r_samples.append(([IN_UNK], REFUSAL_CLASS, False))
             r_samples.append(([IN_UNK, IN_UNK], REFUSAL_CLASS, False))
         for unk_p in (
@@ -330,13 +355,25 @@ def main() -> None:
             "what is ram zzzfoo", "what is rom zzzfoo", "zzfoo zzbar",
         ):
             u_toks = encode_prompt_2hash(unk_p, bf)
-            for _ in range(8):
+            for _ in range(10):
                 r_samples.append((u_toks, REFUSAL_CLASS, False))
+        # Structural OOD resilience: 1 random known word + 2 UNKs -> REFUSE!
+        rng_ood = random.Random(1982)
+        for rw in rng_ood.sample(known_words, min(60, len(known_words))):
+            t1, t2 = encode_prompt_2hash(rw, bf)[:2]
+            r_samples.append(([t1, t2, IN_UNK, IN_UNK], REFUSAL_CLASS, False))
+            r_samples.append(([t1, t2, IN_UNK, IN_UNK], REFUSAL_CLASS, False))
 
         router_d, rok, rtot = train_int4_classifier(
-            r_samples, n_classes=NUM_EXPERTS + 1, d_h=24, epochs=420, seed=1982, unk_cls=REFUSAL_CLASS
+            r_samples,
+            n_classes=NUM_EXPERTS + 1,
+            d_h=ROUTER_DH,
+            vocab_size=ROUTER_VOCAB,
+            epochs=450,
+            seed=1982,
+            unk_cls=REFUSAL_CLASS,
         )
-        print(f"  [ROUTER] 512->24->17 int4/int8 (6.4 KB): {rok}/{rtot} ({100*rok/rtot:.2f}%)", flush=True)
+        print(f"  [ROUTER] {ROUTER_VOCAB}->{ROUTER_DH}->17 int4/int8 (6.2 KB): {rok}/{rtot} ({100*rok/rtot:.2f}%)", flush=True)
         torch.save(router_d, out_dir / "router.pt")
 
     if "--router-only" in sys.argv:
@@ -361,7 +398,7 @@ def main() -> None:
 
         sub_samples = expand_samples_2hash(ch_items, bf, lambda idx, _: idx)
         sub_d, sok, stot = train_int4_classifier(
-            sub_samples, n_classes=TOPICS_PER_EXPERT, d_h=12, epochs=380, seed=100 + ch
+            sub_samples, n_classes=TOPICS_PER_EXPERT, d_h=12, vocab_size=SUB_VOCAB, epochs=400, seed=100 + ch
         )
         torch.save(sub_d, out_dir / f"sub_enc_e{ch:02d}.pt")
         print(f"  [{fname} SUB] {title} 512->12->40 int4/int8: {sok}/{stot} ({100*sok/stot:.2f}%)", flush=True)

@@ -43,6 +43,10 @@ from d64_data.common import (
     DEC_WORD_START,
     MAX_IN_VOCAB,
     NUM_EXPERTS,
+    ROUTER_DH,
+    ROUTER_MIN_CONF,
+    ROUTER_MIN_MARGIN,
+    ROUTER_VOCAB,
     STOPWORDS,
     TOPICS_PER_EXPERT,
     format_token_display,
@@ -236,7 +240,7 @@ def export_all() -> None:
     (gen / "stop_words.bin").write_bytes(sw_bin)
     print(f"Tokenizer: bloom_4kb={len(bf)} B + stop_words={len(sw_bin)} B (total {len(bf)+len(sw_bin)} B <= 6144 B)")
 
-    # 3. Resident Top-Level 16-Chapter Router ($9E00-$B7C0 = 6,593 B)
+    # 3. Resident Top-Level 16-Chapter Router ($9E00-$B6E8 = 6,377 B, 1024->12->17 int4/int8!)
     rd = torch.load(src / "router.pt", map_location="cpu", weights_only=False)
     r_blob = (
         pack_int4_nibbles(rd["emb_nib"])
@@ -244,9 +248,13 @@ def export_all() -> None:
         + rd["w2"].astype(np.int8).tobytes()
         + rd["b2"].astype(np.int8).tobytes()
     )
-    assert len(r_blob) == 6144 + 24 + 408 + 17
+    r_emb_bytes = ROUTER_VOCAB * (ROUTER_DH // 2)
+    r_b1_off = r_emb_bytes
+    r_w2_off = r_b1_off + ROUTER_DH
+    r_b2_off = r_w2_off + (NUM_EXPERTS + 1) * ROUTER_DH
+    assert len(r_blob) == r_b2_off + (NUM_EXPERTS + 1), f"Router size mismatch: {len(r_blob)}"
     (gen / "router.bin").write_bytes(r_blob)
-    print(f"Router: {len(r_blob)} B ($9E00-${0x9E00+len(r_blob)-1:04X})")
+    print(f"Router ({ROUTER_VOCAB}->{ROUTER_DH}->17): {len(r_blob)} B ($9E00-${0x9E00+len(r_blob)-1:04X})")
 
     # 4. Pack & Bit-Exact Verify All 16 Specialist Experts (E00..E15)
     golden: Dict[str, dict] = {}
@@ -378,9 +386,11 @@ def export_all() -> None:
         f"EXP_DICT_DATA   = $9714\n"
         f"ROUTER_BASE     = $9E00\n"
         f"ROUTER_EMB      = $9E00\n"
-        f"ROUTER_B1       = $B600\n"
-        f"ROUTER_W2       = $B618\n"
-        f"ROUTER_B2       = $B7B0\n"
+        f"ROUTER_B1       = ${0x9E00 + r_b1_off:04X}\n"
+        f"ROUTER_W2       = ${0x9E00 + r_w2_off:04X}\n"
+        f"ROUTER_B2       = ${0x9E00 + r_b2_off:04X}\n"
+        f"ROUTER_MIN_CONF = {ROUTER_MIN_CONF}\n"
+        f"ROUTER_MIN_MARG = {ROUTER_MIN_MARGIN}\n"
         f"QSQ_LO          = $cc00\n"
         f"QSQ_HI          = $ce00\n"
         + "\n".join(ch_lines) + "\n"

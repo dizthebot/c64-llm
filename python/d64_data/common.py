@@ -31,7 +31,12 @@ IN_EOS = 1
 IN_SEP = 2
 IN_UNK = 3
 IN_WORD_START = 4
-MAX_IN_VOCAB = 512          # 512-bucket 2-Hash Neural Embedding space (130K unique word pairs!)
+ROUTER_VOCAB = 1024         # 10-bit 2-Hash Neural Embedding space for Top-Level Router (2x fewer collisions!)
+SUB_VOCAB = 512             # 9-bit 2-Hash Neural Embedding space for 16 on-disk Sub-Encoders
+MAX_IN_VOCAB = SUB_VOCAB    # legacy alias (512)
+ROUTER_DH = 12              # 1024x12 int4 -> 6,144 B + 12 + 204 + 17 = 6,377 B ($9E00-$B6E8!)
+ROUTER_MIN_CONF = 18        # 6502 confidence gate: refuse weak hash-collision guesses
+ROUTER_MIN_MARGIN = 0       # keep 0 so valid cross-chapter C64 ties (e.g. VIC vs MEM) still answer!
 MAX_PROMPT_TOKS = 16        # up to 8 words x 2 hashes each
 MAX_SEQ_LEN = 40
 BLOOM_BYTES = 4096          # 32,768-bit 6-probe Bloom Filter ($4000-$4FFF -> 100% recall, ~0.5% OOD FP!)
@@ -205,9 +210,48 @@ def bloom_bit_indices(word: str) -> List[int]:
     return [(h1 + i * h2) & 0x7FFF for i in range(BLOOM_PROBES)]
 
 
+# Domain-level C64 synonym groups used for training-time data augmentation & Bloom Filter
+# coverage across ALL 640 topics (purely linguistic equivalents, zero topic hardcoding!).
+SYNONYM_GROUPS: List[Tuple[str, ...]] = [
+    ("char", "character", "charset", "font"),
+    ("ram", "memory"),
+    ("rom", "memory"),
+    ("video", "graphics", "gfx", "display"),
+    ("sound", "audio", "synth"),
+    ("disk", "floppy", "drive"),
+    ("cpu", "processor"),
+    ("addr", "address", "location"),
+    ("reg", "register"),
+    ("cmd", "command", "statement"),
+    ("col", "color", "colour"),
+    ("spr", "sprite", "mob"),
+    ("joy", "joystick"),
+    ("key", "keyboard"),
+    ("tape", "cassette", "datasette"),
+    ("vicii", "vic-ii", "vic"),
+    ("made", "created", "designed", "built", "invented"),
+    ("speed", "fast", "clock"),
+    ("cost", "price"),
+    ("delete", "scratch"),
+    ("enable", "turn"),
+    ("position", "move"),
+    ("size", "dimensions"),
+]
+
+SYNONYM_MAP: Dict[str, Tuple[str, ...]] = {}
+for _grp in SYNONYM_GROUPS:
+    for _w in _grp:
+        _alts = tuple(x for x in _grp if x != _w)
+        SYNONYM_MAP[_w] = tuple(dict.fromkeys(SYNONYM_MAP.get(_w, ()) + _alts))
+
+
 def build_bloom_filter(all_items: List[QAItem]) -> Tuple[bytes, List[str]]:
-    """Build 4 KB (32,768-bit) Bloom Filter covering 100% of all C64 prompt words!"""
-    words = sorted({w for it in all_items for p in it.prompts for w in tokenize_prompt_words(p) if w != "<unk>"})
+    """Build 4 KB (32,768-bit) Bloom Filter covering 100% of C64 prompt words + synonyms!"""
+    word_set = {w for it in all_items for p in it.prompts for w in tokenize_prompt_words(p) if w != "<unk>"}
+    for grp in SYNONYM_GROUPS:
+        if any(w in word_set for w in grp):
+            word_set.update(grp)
+    words = sorted(word_set)
     bf = bytearray(BLOOM_BYTES)
     for w in words:
         for bit in bloom_bit_indices(w):
@@ -223,12 +267,13 @@ def bloom_contains(bf: bytes, word: str) -> bool:
 
 
 def word_to_2hash_ids(word: str) -> Tuple[int, int]:
+    """Emit dual-compatible 10-bit hash IDs (0..1023 for Router, & 0x1FF -> 0..511 for Sub-Enc)."""
     sc = word_to_scrcodes(word)
-    t1 = hash16_scrcode(sc, 0x1505, 5) & 0x1FF
-    t2 = hash16_scrcode(sc, 0x9E37, 3) & 0x1FF
-    if t1 < IN_WORD_START:
+    t1 = hash16_scrcode(sc, 0x1505, 5) & 0x3FF
+    t2 = hash16_scrcode(sc, 0x9E37, 3) & 0x3FF
+    if (t1 & 0x1FF) < IN_WORD_START:
         t1 += IN_WORD_START
-    if t2 < IN_WORD_START:
+    if (t2 & 0x1FF) < IN_WORD_START:
         t2 += IN_WORD_START
     return t1, t2
 

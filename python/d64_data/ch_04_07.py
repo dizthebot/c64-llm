@@ -996,7 +996,8 @@ ITEMS: List[QAItem] = [
         7, "BAS_OVERVIEW",
         [
             "basic", "what is basic v2", "c64 basic overview", "38911 basic bytes free",
-            "where is basic rom", "ready prompt basic",
+            "where is basic rom", "where is basic memory", "basic memory address",
+            "ready prompt basic",
         ],
         "BASIC V2 is in 8 KB ROM at $A000-$BFFF with READY. and 38911 byte free ($0801-$9FFF).",
     ),

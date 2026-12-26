@@ -10,9 +10,9 @@ Every question you type runs end-to-end through **learned integer-only neural we
 
 1. **4 KB Bloom Filter + 2-Hash Neural Tokenizer ([tokenizer_d64.asm](c64/tokenizer_d64.asm)):**
    - Covers **100% of all 2,116+ C64 prompt words** (every 6510 opcode, BASIC V2 keyword, KERNAL routine, VIC-II/SID/CIA register, and `$0000–$FFFF` address) in **4 KB** (`32,768` bits, 6 hash probes, ~0.1 ms lookup!), with trailing-`'s'` plural stemming, 90+ filtered stopwords, and explicit `<UNK>` emission for out-of-domain queries.
-   - Maps each recognized word via 2 independent 16-bit hashes into a shared 512-bucket neural embedding space (`130,305` unique word pairs).
+   - Maps each recognized word via 2 independent 16-bit hashes into a **1,024-bucket** neural embedding space for the Top-Level Router (`& $01FF` → 512 buckets for each on-disk Sub-Encoder).
 2. **Always-Resident 16-Chapter Neural MoE Router ([d64_router.asm](c64/d64_router.asm)):**
-   - Learned 2-layer 4-bit/8-bit integer classifier (`512 → 24 → 17`, **6.4 KB** at `$9E00–$B7C0`, **`98.73%`** accuracy across all 640 topics).
+   - Learned 2-layer 4-bit/8-bit integer classifier (`1024 → 12 → 17`, **6.2 KB** at `$9E00–$B6E8`, **`88.4%`** on 172 truly held-out blind paraphrases / **`97.3%`** on training prompts) with an on-C64 confidence/margin gate.
    - Routes to Chapters `E00–E15` — or directly to **Class 16 (Instant In-RAM Refusal)** in ~14 ms with **zero disk access** on out-of-domain queries (`"where is london"`, `"poke 53676"`, `"sid filer"`).
 3. **16 On-Disk 17 KB Specialist Experts (`E00–E15`) on 1 Double-Sided 1541 Floppy ([d64_loader.asm](c64/d64_loader.asm), [llm.asm](c64/llm.asm)):**
    - **Side A (`build/c64prg_llm_a.d64`, 589/664 blocks):** Main program (`C64PRGLLM`) + `E00–E06` (**280 topics** — C64 Architecture, MOS 6510 Core, 6510 Opcodes A–L, 6510 Opcodes N–Z, VIC-II Graphics, Hardware Sprites, SID 6581).
@@ -58,8 +58,8 @@ make play-1541
 | **Distribution Media** | 1 Double-Sided 1541 Floppy (`c64prg_llm_a.d64` + `c64prg_llm_b.d64` + `c64prg_llm.vfl`) |
 | **Knowledge Scope** | **640 topics** across **16 specialist chapters** (`40` topics/expert) |
 | **Output Vocabulary** | **3,856** chapter-specialized word slots (`16 × 241`) |
-| **Input Tokenizer** | **4 KB Bloom Filter** (`2,116+` words, 6-probe hash) + 2-Hash 512-bucket neural embeddings |
-| **Neural Router Accuracy** | **`98.73%`** across all 640 topics + Instant In-RAM OOD Refusal (0 ms disk) |
+| **Input Tokenizer** | **4 KB Bloom Filter** (`2,118` words + synonyms, 6-probe hash) + 2-Hash 1,024-bucket neural embeddings |
+| **Blind Held-Out QC (`make qc`)** | **`152/172 (88.4%)`** unseen paraphrases (`89.9%` precision) + **`19/20`** OOD refusal |
 | **BitNet Pure-Int Exactness** | **`640/640 (100.00%)`** bit-exact integer match |
 | **VICE `x64sc` Verification** | **PASS** (Side A experts + Instant OOD Refusal + Live Side A→B Disk Swap!) |
 
@@ -74,5 +74,6 @@ make scroller   # Generate 5-row (40px) plasma sine wave & pixel-art GFX ribbon 
 make train      # Train 16-chapter Router + 16 Specialist Sub-Encoders & BitNets (640 topics)
 make export     # Export 6502 binary weights/LUTs & build Side A/B .d64 + .vfl fliplist
 make d64        # Assemble build/c64prg_d64.prg & rebuild Side A/B .d64 + .vfl fliplist
+make qc         # Run 172-question truly held-out blind paraphrase & OOD QC suite
 make test       # Run automated cycle-exact VICE x64sc + 1541-II Side A/B verification
 ```

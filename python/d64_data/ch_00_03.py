@@ -129,8 +129,8 @@ ITEMS: List[QAItem] = [
             "pal versus ntsc timing",
             "compare ntsc pal c64",
             "why pal vs ntsc differs",
-            "how fast is the c64 cpu",
-            "c64 cpu clock speed",
+            "how fast is the c64",
+            "c64 clock speed mhz",
         ],
         answer="PAL C64 runs 0.985 MHz, 50 Hz, 312 scanlines; NTSC runs 1.023 MHz, 60 Hz, 263 scanlines.",
     ),
@@ -190,6 +190,9 @@ ITEMS: List[QAItem] = [
         prompts=[
             "what is character rom",
             "c64 char rom address",
+            "where is char memory",
+            "where is character memory",
+            "char memory address",
             "4kb character rom",
             "petscii font rom",
             "where is character rom",
@@ -517,6 +520,7 @@ ITEMS: List[QAItem] = [
         name="mos_6510_specs",
         prompts=[
             "6510",
+            "c64 cpu",
             "what is 6510",
             "what cpu does c64 have",
             "mos 6510 cpu specs",

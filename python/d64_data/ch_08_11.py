@@ -553,6 +553,8 @@ ITEMS: List[QAItem] = [
             "kernal rom overview",
             "kernal jump table $ff81 $fff3",
             "where is kernal rom $e000",
+            "where is kernal memory",
+            "kernal memory address",
             "what is the kernal jump table",
             "commodore kernal routines list",
             "kernal $e000 to $ffff",
@@ -1706,6 +1708,7 @@ ITEMS: List[QAItem] = [
         prompts=[
             "load directory load $,8",
             "how to list files on 1541 disk",
+            "list disk directory",
             "view disk directory c64",
             "load dollar sign comma 8",
             "show files on floppy c64",
@@ -1718,6 +1721,8 @@ ITEMS: List[QAItem] = [
         name="D1541_LOAD_8_VS_81",
         prompts=[
             "load name,8 vs load name,8,1",
+            "load from 1541 disk",
+            "load program from disk",
             "difference between ,8 and ,8,1",
             "why use ,8,1 on c64",
             "relocate vs absolute load c64",

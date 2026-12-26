@@ -105,18 +105,22 @@ _tk_emit_unk:
     jmp _tk_next_word
 
 _tk_emit_2hash:
-    ; Emit t1 = h1 & $01FF (if < 4 add 4)
+    ; Emit dual-compatible 10-bit t1 = h1 & $03FF (if low 9 bits < 4, add 4!)
+    ;   Valid in BOTH 1024-bucket Router (& $03FF) and 512-bucket Sub-Enc (& $01FF)!
     lda tk_h1_hi
-    and #$01
+    and #$03
     tax
-    lda tk_h1_lo
-    cpx #0
+    and #$01
     bne +
+    lda tk_h1_lo
     cmp #4
-    bcs +
+    bcs _tk_st1
     clc
     adc #4
-+   ldy prompt_len
+    jmp _tk_st1
++   lda tk_h1_lo
+_tk_st1:
+    ldy prompt_len
     sta PROMPT_LO,y
     txa
     sta PROMPT_HI,y
@@ -126,18 +130,21 @@ _tk_emit_2hash:
     cmp #MAX_PROMPT_TOKS
     bcs _tk_done
 
-    ; Emit t2 = h2 & $01FF (if < 4 add 4)
+    ; Emit dual-compatible 10-bit t2 = h2 & $03FF (if low 9 bits < 4, add 4!)
     lda tk_h2_hi
-    and #$01
+    and #$03
     tax
-    lda tk_h2_lo
-    cpx #0
+    and #$01
     bne +
+    lda tk_h2_lo
     cmp #4
-    bcs +
+    bcs _tk_st2
     clc
     adc #4
-+   ldy prompt_len
+    jmp _tk_st2
++   lda tk_h2_lo
+_tk_st2:
+    ldy prompt_len
     sta PROMPT_LO,y
     txa
     sta PROMPT_HI,y

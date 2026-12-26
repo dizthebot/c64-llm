@@ -19,6 +19,7 @@ IS_D64_BUILD = 1
     .include "ui_prg.asm"
     .include "llm.asm"
     .include "gen_d64/generated_d64.inc"
+    .include "d64_loader.asm"
     .cerror * > $3400, "Code overflow into $3400 sprites!"
 
 ; ----------------------------------------------------------------------------
@@ -43,19 +44,19 @@ EXP_LUT:     .binary "gen_d64/exp_lut.bin"
 RECIP_LUT:   .binary "gen_d64/recip_lut.bin"
 
 ; ----------------------------------------------------------------------------
-; 4 KB Bloom Filter ($4000-$4FFF) + Stopwords ($5000-$51EB)
+; 4 KB Bloom Filter ($4000-$4FFF) + Stopwords ($5000-$527F)
 ; ----------------------------------------------------------------------------
 * = $4000
-BLOOM_4KB:   .binary "gen_d64/bloom_4kb.bin"    ; 4,096 B (32,768 bits, 2,116+ words!)
-STOP_WORDS:  .binary "gen_d64/stop_words.bin"   ;   492 B
+BLOOM_4KB:   .binary "gen_d64/bloom_4kb.bin"    ; 4,096 B (32,768 bits, 2,118 words!)
+STOP_WORDS:  .binary "gen_d64/stop_words.bin"   ;   548 B ($5000-$5223)
+    .cerror * > $5280, "STOP_WORDS overflow into $5280!"
 
 ; ----------------------------------------------------------------------------
-; Tokenizer + 16-Chapter Router + 1541 Loader + Boot Init ($5200-$57FF, 1.5 KB!)
+; Tokenizer + 1024-Bucket 16-Chapter Router + Boot Init ($5280-$57FF)
 ; ----------------------------------------------------------------------------
-* = $5200
+* = $5280
     .include "tokenizer_d64.asm"
     .include "d64_router.asm"
-    .include "d64_loader.asm"
 
 ; d64_boot_init: Runs ONCE at boot before $5800 is overwritten by Experts!
 ;   1. Captures boot drive # from $BA (default 8)

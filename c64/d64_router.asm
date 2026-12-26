@@ -2,13 +2,13 @@
 ; C64 PROGRAMMER'S LLM — Double-Sided 1541 Hierarchical Neural MoE Router
 ;
 ; Pure learned 4-bit/8-bit integer neural classifiers (ZERO keyword routing!):
-;   1. d64_run_router  : 512 -> 24 -> 17 (in RAM at $9E00, ~14 ms on 1 MHz 6510)
-;                        Output: cur_ch (0..15 = Expert E00..E15, 16 = Refusal!)
-;   2. d64_run_sub_enc : 512 -> 12 -> 40 (in loaded Expert at $8700, ~11 ms!)
+;   1. d64_run_router  : 1024 -> 12 -> 17 (in RAM at $9E00, ~10 ms on 1 MHz 6510)
+;                        + Confidence & Margin Gate -> Refusal (16) on low-conf!
+;   2. d64_run_sub_enc :  512 -> 12 -> 40 (in loaded Expert at $8700, ~11 ms!)
 ;                        Output: cur_grp (0..7), cur_item (0..4) -> 40 topics!
 ;
 ; Exact bit-for-bit match to python/train_d64.py eval_int4_net:
-;   u[j]     = b1[j] + sum_{t in prompt} sext4(emb[t, j])
+;   u[j]     = b1[j] + sum_{t in prompt} sext4(emb[t & mask, j])
 ;   h[j]     = clamp(u[j], 0, 127)
 ;   score[c] = ((sum_j W2[c, j] * h[j]) >> 5) + b2[c]
 ; ============================================================================
@@ -29,13 +29,13 @@ rc_w2_lo:   .byte 0
 rc_w2_hi:   .byte 0
 rc_b2_lo:   .byte 0
 rc_b2_hi:   .byte 0
-rc_dh:      .byte 24       ; 24 (router) or 12 (sub-encoder)
-rc_dh_half: .byte 12       ; 12 or 6 bytes per packed embedding row
+rc_hi_mask: .byte $03      ; $03 = 1024 buckets (Router), $01 = 512 buckets (Sub-Enc)
 rc_ncls:    .byte 17       ; 17 (router) or 40 (sub-encoder)
 rc_best:    .byte 0
 
 ; ----------------------------------------------------------------------------
 ; d64_run_router: Classify prompt into Chapter 0..15 or Refusal (16)
+;   Applies Confidence (top1 >= ROUTER_MIN_CONF) & Margin (top1-top2 >= ROUTER_MIN_MARG)
 ; ----------------------------------------------------------------------------
 d64_run_router:
     lda #<ROUTER_EMB
@@ -54,14 +54,52 @@ d64_run_router:
     sta rc_b2_lo
     lda #>ROUTER_B2
     sta rc_b2_hi
-    lda #24
-    sta rc_dh
-    lda #12
-    sta rc_dh_half
+    lda #$03                ; 10-bit (0..1023) buckets!
+    sta rc_hi_mask
     lda #(NUM_EXPERTS + 1)
     sta rc_ncls
     jsr run_int4_classifier
+
     lda rc_best
+    cmp #REFUSAL_CLASS
+    beq _rr_store
+
+    ; Confidence gate: if top1 < ROUTER_MIN_CONF -> REFUSAL_CLASS!
+    .if ROUTER_MIN_CONF > 0
+    sec
+    lda zp_top1_lo
+    sbc #<ROUTER_MIN_CONF
+    lda zp_top1_hi
+    sbc #>ROUTER_MIN_CONF
+    bvc +
+    eor #$80
++   bmi _rr_refuse
+    .endif
+
+    ; Margin gate: if (top1 - top2) < ROUTER_MIN_MARG -> REFUSAL_CLASS!
+    .if ROUTER_MIN_MARG > 0
+    sec
+    lda zp_top1_lo
+    sbc zp_top2_lo
+    sta zp_tmp0
+    lda zp_top1_hi
+    sbc zp_top2_hi
+    sta zp_tmp1
+    sec
+    lda zp_tmp0
+    sbc #<ROUTER_MIN_MARG
+    lda zp_tmp1
+    sbc #>ROUTER_MIN_MARG
+    bvc +
+    eor #$80
++   bmi _rr_refuse
+    .endif
+
+    lda rc_best
+    jmp _rr_store
+_rr_refuse:
+    lda #REFUSAL_CLASS
+_rr_store:
     sta cur_ch
     rts
 
@@ -85,10 +123,8 @@ d64_run_sub_enc:
     sta rc_b2_lo
     lda #>EXP_SUB_B2
     sta rc_b2_hi
-    lda #12
-    sta rc_dh
-    lda #6
-    sta rc_dh_half
+    lda #$01                ; 9-bit (0..511) buckets!
+    sta rc_hi_mask
     lda #TOPICS_PER_EXP
     sta rc_ncls
     jsr run_int4_classifier
@@ -107,16 +143,16 @@ d64_run_sub_enc:
     rts
 
 ; ----------------------------------------------------------------------------
-; run_int4_classifier: Shared exact int4/int8 2-layer neural classifier
+; run_int4_classifier: Shared exact int4/int8 2-layer neural classifier (d_h=12)
+;   Out: rc_best, zp_top1_lo/hi (best score), zp_top2_lo/hi (2nd best score)
 ; ----------------------------------------------------------------------------
 run_int4_classifier:
-    ; 1. Initialize 16-bit ACC_LO/HI[0..dh-1] with sign-extended b1
+    ; 1. Initialize 16-bit ACC_LO/HI[0..11] with sign-extended b1
     lda rc_b1_lo
     sta zp_ptr0_lo
     lda rc_b1_hi
     sta zp_ptr0_hi
-    ldy rc_dh
-    dey
+    ldy #11
 -   ldx #0
     lda (zp_ptr0_lo),y
     sta ACC_LO,y
@@ -135,8 +171,9 @@ _rc_tok_lp:
     lda PROMPT_LO,x
     sta zp_tmp0
     lda PROMPT_HI,x
+    and rc_hi_mask          ; $03 -> 1024 (Router), $01 -> 512 (Sub-Enc)!
     sta zp_tmp1
-    ; Multiply tok_id (0..511) by 6 (sub-enc) or 12 (router):
+    ; Multiply tok_id (0..1023) by 6 bytes/row: (id*2) + (id*4)
     asl zp_tmp0
     rol zp_tmp1
     lda zp_tmp0
@@ -152,12 +189,7 @@ _rc_tok_lp:
     lda zp_ptr0_hi
     adc zp_tmp1
     sta zp_ptr0_hi
-    lda rc_dh
-    cmp #24
-    bne +
-    asl zp_ptr0_lo
-    rol zp_ptr0_hi
-+   clc
+    clc
     lda zp_ptr0_lo
     adc rc_emb_lo
     sta zp_ptr0_lo
@@ -210,7 +242,7 @@ _rc_byte_lp:
     lda zp_j
     lsr
     tay
-    cpy rc_dh_half
+    cpy #6                  ; 6 packed bytes = 12 int4 hidden units!
     bne _rc_byte_lp
 
     inc zp_t
@@ -219,9 +251,8 @@ _rc_byte_lp:
     beq +
     jmp _rc_tok_lp
 +
-    ; 3. h[j] = clamp(ACC[j], 0, 127) -> X_VEC[0..dh-1]
-    ldx rc_dh
-    dex
+    ; 3. h[j] = clamp(ACC[j], 0, 127) -> X_VEC[0..11]
+    ldx #11
 _rc_relu_lp:
     lda ACC_HI,x
     bmi _rc_zero
@@ -252,8 +283,10 @@ _rc_st_h:
 
     lda #$00
     sta zp_top1_lo
+    sta zp_top2_lo
     lda #$80
     sta zp_top1_hi
+    sta zp_top2_hi
     lda #0
     sta rc_best
     sta zp_t
@@ -291,7 +324,7 @@ _rc_dot_lp:
     ldy zp_tmp2
 _rc_dot_sk:
     iny
-    cpy rc_dh
+    cpy #12
     bne _rc_dot_lp
 
     ; Exact 24-bit signed >> 5: 3x ASL into (zp_mhi2:zp_sum_hi)
@@ -318,7 +351,7 @@ _rc_dot_sk:
     adc zp_mhi2
     sta zp_tmp1
 
-    ; Argmax check: if score > top1, update best!
+    ; Track BOTH top1 and top2 scores (for Router Confidence & Margin Gate!)
     sec
     lda zp_top1_lo
     sbc zp_tmp0
@@ -326,17 +359,37 @@ _rc_dot_sk:
     sbc zp_tmp1
     bvc +
     eor #$80
-+   bpl _rc_cls_nxt
++   bpl _rc_chk_top2
+    ; New top1 -> demote old top1 to top2!
+    lda zp_top1_lo
+    sta zp_top2_lo
+    lda zp_top1_hi
+    sta zp_top2_hi
     sty rc_best
     lda zp_tmp0
     sta zp_top1_lo
     lda zp_tmp1
     sta zp_top1_hi
+    jmp _rc_cls_nxt
+
+_rc_chk_top2:
+    sec
+    lda zp_top2_lo
+    sbc zp_tmp0
+    lda zp_top2_hi
+    sbc zp_tmp1
+    bvc +
+    eor #$80
++   bpl _rc_cls_nxt
+    lda zp_tmp0
+    sta zp_top2_lo
+    lda zp_tmp1
+    sta zp_top2_hi
 
 _rc_cls_nxt:
     clc
     lda zp_ptr0_lo
-    adc rc_dh
+    adc #12
     sta zp_ptr0_lo
     bcc +
     inc zp_ptr0_hi
