@@ -338,7 +338,7 @@ def main() -> None:
     if "--skip-router" not in sys.argv and only_experts is None:
         print(f"\n=== 1. TRAINING TOP-LEVEL 16-CHAPTER NEURAL MoE ROUTER ({ROUTER_VOCAB}->{ROUTER_DH}->17 int4/int8) ===", flush=True)
         r_samples = expand_samples_2hash(all_items, bf, lambda _, it: it.ch)
-        for _ in range(80):
+        for _ in range(100):
             r_samples.append(([IN_UNK], REFUSAL_CLASS, False))
             r_samples.append(([IN_UNK, IN_UNK], REFUSAL_CLASS, False))
         for unk_p in (
@@ -355,7 +355,7 @@ def main() -> None:
             "what is ram zzzfoo", "what is rom zzzfoo", "zzfoo zzbar",
         ):
             u_toks = encode_prompt_2hash(unk_p, bf)
-            for _ in range(10):
+            for _ in range(4):
                 r_samples.append((u_toks, REFUSAL_CLASS, False))
         # Structural OOD resilience: 1 random known word + 2 UNKs -> REFUSE!
         rng_ood = random.Random(1982)

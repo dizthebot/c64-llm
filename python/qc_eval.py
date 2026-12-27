@@ -299,7 +299,7 @@ def main() -> None:
     for it in items:
         by_ch[it.ch].append(it)
 
-    bf = Path("c64/gen_d64/bloom_4kb.bin").read_bytes()
+    bf = Path("build/d64/bloom_4kb.bin").read_bytes()
     router = torch.load("build/d64/router.pt", map_location="cpu", weights_only=False)
     sub_encs = [
         torch.load(f"build/d64/sub_enc_e{c:02d}.pt", map_location="cpu", weights_only=False)

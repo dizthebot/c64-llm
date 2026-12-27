@@ -140,6 +140,7 @@ ITEMS: List[QAItem] = [
         prompts=[
             "how much ram does c64 have",
             "how much memory does c64 have",
+            "how much memory",
             "c64 memory size",
             "38911 basic bytes free",
             "why 38911 bytes free",
@@ -963,8 +964,11 @@ ITEMS: List[QAItem] = [
             "hardware reset 6510",
             "6510 vectors $fffa $fffc $fffe",
             "how reset and brk vector work",
+            "how many interrupts",
+            "how many interrupts does c64 have",
+            "what interrupts does 6510 have",
         ],
-        answer="Hardware RESET jumps via $FFFC; software BRK pushes PC+2 and SR (B=1), jumps via $FFFE to $0316.",
+        answer="6510 has 3 interrupts: maskable IRQ ($FFFE/$0314), NMI ($FFFA/$0318), software BRK ($0316), plus RESET ($FFFC).",
     ),
     QAItem(
         ch=1,

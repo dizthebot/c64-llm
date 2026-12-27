@@ -70,15 +70,13 @@ STOPWORDS = {
     "in", "on", "at", "with", "by", "from", "as", "it", "its", "this",
     "that", "my", "me", "you", "your", "i", "we", "they", "do", "does", "did",
     "has", "have", "had", "can", "could", "would", "should", "will", "about",
-    "what", "how", "where", "when", "why", "which", "much", "many", "big",
-    "between", "difference", "please", "tell", "explain", "describe", "give",
+    "what", "how", "which", "please", "tell", "explain", "describe", "give",
     "into", "some", "any", "there", "their", "so", "or", "and", "but", "all",
     "s", "t", "use", "used", "using", "supported", "support", "available",
     "possible", "exist", "exists", "work", "works", "working", "mean",
     "means", "meaning", "need", "want", "know", "kind", "kinds", "type",
     "types", "stand", "thing", "things", "different", "actually", "just",
-    "really", "called", "located", "stored", "maximum", "total", "number",
-    "count",
+    "really", "called",
 }
 
 PROPER_CASE: Dict[str, str] = {
@@ -235,7 +233,9 @@ SYNONYM_GROUPS: List[Tuple[str, ...]] = [
     ("delete", "scratch"),
     ("enable", "turn"),
     ("position", "move"),
-    ("size", "dimensions"),
+    ("size", "dimensions", "big"),
+    ("many", "much", "count", "number", "total"),
+    ("where", "located", "stored"),
 ]
 
 SYNONYM_MAP: Dict[str, Tuple[str, ...]] = {}
