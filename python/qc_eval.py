@@ -110,6 +110,7 @@ BLIND_HELD_OUT_QC: List[Tuple[str, List[str]]] = [
     ("explain indirect indexed addressing", ["(zp),y", "indirect", "y"]),
     ("explain indexed indirect addressing", ["(zp,x)", "indirect", "x"]),
     ("difference between irq and nmi", ["irq", "nmi"]),
+    ("how many interrupts are there", ["irq", "nmi"]),
     ("what is little endian byte order", ["low byte", "little", "endian"]),
     ("what are hardware vectors $fffa $fffc $fffe", ["$fffa", "$fffc", "$fffe", "nmi", "irq"]),
 

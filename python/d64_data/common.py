@@ -246,17 +246,30 @@ for _grp in SYNONYM_GROUPS:
 
 
 def build_bloom_filter(all_items: List[QAItem]) -> Tuple[bytes, List[str]]:
-    """Build 4 KB (32,768-bit) Bloom Filter covering 100% of C64 prompt words + synonyms!"""
+    """Build 4 KB (32,768-bit) Bloom Filter covering 100% of C64 prompt words + synonyms!
+    Excludes regular plural duplicates (w ending in 's', len>=4, whose singular w[:-1]
+    is already in word_set) so both Python & 6502 unify singular/plural buckets automatically!"""
     word_set = {w for it in all_items for p in it.prompts for w in tokenize_prompt_words(p) if w != "<unk>"}
     for grp in SYNONYM_GROUPS:
         if any(w in word_set for w in grp):
             word_set.update(grp)
+    # Drop redundant plurals whose singular exists (keeps non-plurals like jiffydos/ramtas/setlfs/yannes!)
+    excluded_plurals = {
+        w for w in word_set
+        if len(w) >= 4 and w.endswith("s") and w[-2] not in "sui" and not w.startswith("$") and w[:-1] in word_set
+    }
+    word_set -= excluded_plurals
     words = sorted(word_set)
     bf = bytearray(BLOOM_BYTES)
     for w in words:
         for bit in bloom_bit_indices(w):
             bf[bit >> 3] |= 1 << (bit & 7)
-    return bytes(bf), words
+    bf_bytes = bytes(bf)
+    # Verify zero Bloom false positives among the excluded plurals so 6502 always stems them!
+    fp_plurals = [w for w in sorted(excluded_plurals) if bloom_contains(bf_bytes, w)]
+    if fp_plurals:
+        print(f"  [note] {len(fp_plurals)} excluded plurals hit Bloom FP: {fp_plurals}")
+    return bf_bytes, words
 
 
 def bloom_contains(bf: bytes, word: str) -> bool:
