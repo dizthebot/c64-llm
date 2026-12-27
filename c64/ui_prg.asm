@@ -617,19 +617,78 @@ _sw_wait:
     jsr sfx_enter
     rts
 
-; ui_print_refusal: Print crisp OOD refusal immediately in RAM (0 ms, 0 disk I/O!)
+unk_word_start: .byte 0
+unk_word_len:   .byte 0
+
+; tk_record_unk: Save start/length of FIRST unknown word in INPUT_BUF for refusal UI
+tk_record_unk:
+    lda unk_word_len
+    bne +
+    lda zp_word_start
+    sta unk_word_start
+    lda zp_word_len
+    sta unk_word_len
++   rts
+
+; ui_print_refusal: Print specific unknown word (or general refusal) in RAM (0 ms!)
 ui_print_refusal:
+    ldx #35
+-   lda STR_REFUSAL_2,x
+    sta SCREEN_RAM + 12*40 + 2,x
+    lda #COL_LGRAY
+    sta COLOR_RAM + 12*40 + 2,x
+    dex
+    bpl -
+
+    lda unk_word_len
+    bne _ref_unk_word
+
+    ; All words recognized, but neural router wasn't sure about the topic
     ldx #35
 -   lda STR_REFUSAL_1,x
     sta SCREEN_RAM + 11*40 + 2,x
     lda #COL_WHITE
     sta COLOR_RAM + 11*40 + 2,x
-    lda STR_REFUSAL_2,x
-    sta SCREEN_RAM + 12*40 + 2,x
-    lda #COL_WHITE
-    sta COLOR_RAM + 12*40 + 2,x
     dex
     bpl -
+    rts
+
+_ref_unk_word:
+    ; Print: Unknown word: "<word>".  (with <word> in Bright Yellow, capped at 19 chars!)
+    ldx #14
+-   lda STR_REFUSAL_UNK,x
+    sta SCREEN_RAM + 11*40 + 2,x
+    lda #COL_WHITE
+    sta COLOR_RAM + 11*40 + 2,x
+    dex
+    bpl -
+
+    lda unk_word_len
+    cmp #19
+    bcc +
+    lda #19
++   sta zp_tmp0             ; capped word length (1..19)
+    ldx unk_word_start
+    ldy #0
+_ref_cp:
+    lda INPUT_BUF,x
+    sta SCREEN_RAM + 11*40 + 17,y
+    lda #COL_YELLOW
+    sta COLOR_RAM + 11*40 + 17,y
+    inx
+    iny
+    cpy zp_tmp0
+    bcc _ref_cp
+
+    lda #$22                ; '"'
+    sta SCREEN_RAM + 11*40 + 17,y
+    lda #COL_WHITE
+    sta COLOR_RAM + 11*40 + 17,y
+    iny
+    lda #$2e                ; '.'
+    sta SCREEN_RAM + 11*40 + 17,y
+    lda #COL_WHITE
+    sta COLOR_RAM + 11*40 + 17,y
     rts
     .endif
 
@@ -1200,8 +1259,9 @@ STR_D64_LOAD:  .text " LOADING E00 EXPERT FROM 1541 DISK...   "
 STR_SWAP_L1:   .text "      INSERT DISK SIDE ? IN #8      "
 STR_SWAP_L2:   .text "   In VICE: Attach Disk in Drive 8  "
 STR_SWAP_L3:   .text "     Then press any key to load     "
-STR_REFUSAL_1: .text "Sorry, I do not know what you mean. "
-STR_REFUSAL_2: .text "Try F3 for topics or F7.            "
+STR_REFUSAL_1:   .text "Not sure about that C64 topic.      "
+STR_REFUSAL_2:   .text "Try rephrasing, F3 topics, or F7.   "
+STR_REFUSAL_UNK: .text 'Unknown word: "'
     .else
 STR_TOP_HDR:   .text "TOPICS YOU CAN ASK ABOUT:           "
 TOP_ROWS_DATA:

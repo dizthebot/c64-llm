@@ -27,6 +27,7 @@ tokenize_input:
     lda #0
     sta prompt_len
     sta zp_parse_i
+    sta unk_word_len
 
 _tk_next_word:
     ldx zp_parse_i
@@ -100,7 +101,8 @@ _tk_try_fuzzy:
     bcc _tk_emit_2hash      ; C=0 -> matched programming word; (tk_h1, tk_h2) loaded!
 
 _tk_emit_unk:
-    ; 5. Unknown non-stopword -> emit TOK_UNK (3) for instant OOD refusal!
+    ; 5. Unknown non-stopword -> record first unknown word & emit TOK_UNK (3)!
+    jsr tk_record_unk
     ldy prompt_len
     lda #TOK_UNK
     sta PROMPT_LO,y

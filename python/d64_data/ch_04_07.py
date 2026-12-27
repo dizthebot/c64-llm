@@ -345,8 +345,8 @@ ITEMS: List[QAItem] = [
     QAItem(
         5, "SPR_OVERVIEW",
         [
-            "how many sprites c64", "what are hardware sprites", "what are mobs c64",
-            "c64 sprite overview", "8 hardware sprites",
+            "how many sprites", "how many sprites c64", "what are hardware sprites",
+            "what are mobs c64", "c64 sprite overview", "8 hardware sprites",
         ],
         "VICII draws 8 hardware sprites (MOBs 0 to 7) over text or bitmap with X/Y, color, and collision.",
     ),
@@ -626,7 +626,7 @@ ITEMS: List[QAItem] = [
     QAItem(
         5, "SPR_FREE_RAM",
         [
-            "store many sprite frames", "ram at $c000 for sprites", "12288 sprite ram",
+            "store multiple sprite frames", "ram at $c000 for sprites", "12288 sprite ram",
             "where to store game sprites", "64 byte sprite blocks",
         ],
         "RAM at $2000-$3FFF (Bank 0) or $C000-$CFFF (Bank 3) holds 64-byte sprite blocks.",

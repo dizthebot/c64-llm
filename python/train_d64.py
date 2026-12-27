@@ -300,9 +300,9 @@ def expand_samples_2hash(items: List[QAItem], bf: bytes, label_fn) -> List[Tuple
                     sw[wi] = alt
                     out.append((encode_prompt_2hash(" ".join(sw), bf), lbl, False))
                     syn_added += 1
-                    if syn_added >= 4:
+                    if syn_added >= 2:
                         break
-                if syn_added >= 4:
+                if syn_added >= 2:
                     break
     # Auto-add single-word (k=1) samples ONLY for 100% unambiguous single-class words!
     for w, cnt in word_lbls.items():
