@@ -54,13 +54,13 @@ RECIP_LUT:   .binary "gen_d64/recip_lut.bin"
 * = $4000
 BLOOM_4KB:   .binary "gen_d64/bloom_4kb.bin"    ; 4,096 B (32,768 bits, 2,118 words!)
 STOP_WORDS:  .binary "gen_d64/stop_words.bin"   ;   548 B ($5000-$5223)
-; Song 6 ("Root Shell") Voice 1 — 132 BPM C Phrygian Underground Hacker Techno!
-;   (C3=12 Db3=13 Eb3=15 F3=17 G3=19 Ab3=20 Bb3=22 C4=24 Db4=25 Eb4=27 G4=31)
+; Song 6 ("Root Access") Voice 1 — Dark F#m / D / E / C#7 50 Hz PWM Arps!
+;   29:F#m  30:F#m7  14:D  25:E7sus4  22:E7  31:C#7
 S6_V1:
-    .byte 12, 24, 13, 24,    12, 24, 19, 24,    12, 24, 25, 24,    19, 15, 13, 12
-    .byte 12, 24, 15, 27,    13, 25, 19, 24,    20, 24, 25, 24,    22, 19, 15, 13
-    .byte 24, 24, 25, 24,    19, 24, 27, 24,    20, 20, 24, 20,    19, 17, 15, 13
-    .byte 25, 24, 19, 15,    24, 19, 15, 13,    12, 13, 15, 19,    20, 19, 13, 12
+    .byte 29, $ff, 30, 29,   14, $ff, 25, $ff,   30, $ff, 29, 30,   31, $ff, 22, $ff
+    .byte 30, $ff, 29, 30,   14, $ff, 22, 14,    25, $ff, 30, 25,   31, $ff, 29, 31
+    .byte 14, $ff, 25, 14,   30, $ff, 29, $ff,   14, $ff, 22, $ff,  29, 30, 31, 25
+    .byte 30, 29,  14, 30,   25, $ff, 14, 22,    31, $ff, 31, 30,   29, $ff, $ff, $ff
     .cerror * > $5280, "STOP_WORDS+S6_V1 overflow into $5280!"
 
 ; ----------------------------------------------------------------------------
@@ -144,12 +144,12 @@ _bi_qnext:
 _bi_done:
     rts
 
-; Song 6 ("Root Shell") Voice 2 — Pounding C2/Db2/Ab2/G2 Dark Acid Techno Bass!
+; Song 6 ("Root Access") Voice 2 — Deep F#2 / D2 / E2 / C#2 Resonant Techno Bass!
 S6_V2:
-    .byte  0, 12,  0, 12,     1, 13,  0, 12,     0, 12,  7, 19,     1, 13,  0, 12
-    .byte  0, 12,  3, 15,     1, 13,  0, 12,     8, 20,  8, 20,    10, 22,  7, 19
-    .byte  0, 12,  1, 13,     0, 12,  3, 15,     8, 20,  8, 20,     7, 19,  1, 13
-    .byte  1, 13,  0, 12,     8, 20,  7, 19,     0, 12,  1, 13,     0, 12,  0, 12
+    .byte  6, 18,  6, 18,     2, 14,  4, 16,     6, 18,  9, 21,     1, 13,  4, 16
+    .byte  6, 18,  6, 18,     2, 14,  4, 16,    11, 23,  6, 18,     1, 13,  8, 20
+    .byte  2, 14,  4, 16,     6, 18,  6, 18,     2, 14,  4, 16,     6, 18,  1, 13
+    .byte  6, 18,  2, 14,     4, 16, 11, 23,     1, 13,  8, 20,     6, 18,  6, $ff
 
     .cerror * > $5800, "D64 engine code overflow into $5800!"
 

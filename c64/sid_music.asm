@@ -1306,47 +1306,63 @@ NOTE_HI:
     .byte $22, $24, $26, $28, $2b, $2d, $30, $33, $36, $39, $3d, $40
     .byte $44
 
-; Classic C64 3-Note Arpeggio Chords (16 chords for Songs 0 & 5!)
+; 32 Lush C64 3-Note PWM Arpeggio Chords (ALL 7 Dark Demoscene / Techno Tracks!)
 CHORD_NOTES:
-    .byte 24, 27, 31        ;  0: Cm   (C4, Eb4, G4)
-    .byte 27, 31, 34        ;  1: Eb   (Eb4, G4, Bb4)
-    .byte 32, 36, 41        ;  2: Ab   (Ab4, C5, F5)
-    .byte 31, 38, 43        ;  3: G5   (G4, D5, G5)
-    .byte 29, 32, 36        ;  4: Fm   (F4, Ab4, C5)
-    .byte 24, 31, 36        ;  5: Cm5  (C4, G4, C5)
-    .byte 31, 36, 38        ;  6: Gsus (G4, C5, D5)
-    .byte 34, 38, 41        ;  7: Bb   (Bb4, D5, F5)
-    .byte 27, 31, 36        ;  8: Cm7  (Eb4, G4, C5)
-    .byte 29, 36, 39        ;  9: Fm7  (F4, C5, Eb5)
-    .byte 32, 39, 44        ; 10: Ab5  (Ab4, Eb5, Ab5)
-    .byte 31, 35, 41        ; 11: G7   (G4, B4, F5)
-    .byte 31, 34, 38        ; 12: Gm   (G4, Bb4, D5)
-    .byte 34, 38, 43        ; 13: Gm7  (Bb4, D5, G5)
-    .byte 30, 33, 38        ; 14: D7   (F#4, A4, D5)
-    .byte 31, 36, 39        ; 15: Cm6  (G4, C5, Eb5)
+    .byte 24, 27, 31        ;  0: Cm     (C4,  Eb4, G4)
+    .byte 27, 31, 34        ;  1: Eb     (Eb4, G4,  Bb4)
+    .byte 32, 36, 41        ;  2: Ab6    (Ab4, C5,  F5)
+    .byte 31, 38, 43        ;  3: G5     (G4,  D5,  G5)
+    .byte 29, 32, 36        ;  4: Fm     (F4,  Ab4, C5)
+    .byte 24, 31, 36        ;  5: Cm5    (C4,  G4,  C5)
+    .byte 31, 36, 38        ;  6: Gsus   (G4,  C5,  D5)
+    .byte 34, 38, 41        ;  7: Bb     (Bb4, D5,  F5)
+    .byte 27, 31, 36        ;  8: Cm7    (Eb4, G4,  C5)
+    .byte 29, 36, 39        ;  9: Fm7    (F4,  C5,  Eb5)
+    .byte 32, 39, 44        ; 10: Ab5    (Ab4, Eb5, Ab5)
+    .byte 31, 35, 41        ; 11: G7     (G4,  B4,  F5)
+    .byte 31, 34, 38        ; 12: Gm     (G4,  Bb4, D5)
+    .byte 34, 38, 43        ; 13: Gm7    (Bb4, D5,  G5)
+    .byte 30, 33, 38        ; 14: D      (F#4, A4,  D5)
+    .byte 31, 36, 39        ; 15: Cm6    (G4,  C5,  Eb5)
+    .byte 21, 24, 28        ; 16: Am     (A3,  C4,  E4)
+    .byte 24, 28, 31        ; 17: Am7    (C4,  E4,  G4)
+    .byte 28, 33, 35        ; 18: Am9    (E4,  A4,  B4)
+    .byte 29, 33, 36        ; 19: F      (F4,  A4,  C5)
+    .byte 26, 29, 33        ; 20: Dm     (D4,  F4,  A4)
+    .byte 26, 33, 36        ; 21: Dm7    (D4,  A4,  C5)
+    .byte 28, 32, 38        ; 22: E7     (E4,  G#4, D5)
+    .byte 21, 25, 31        ; 23: A7     (A3,  C#4, G4)
+    .byte 28, 31, 35        ; 24: Em     (E4,  G4,  B4)
+    .byte 28, 35, 38        ; 25: Em7    (E4,  B4,  D5)
+    .byte 24, 28, 35        ; 26: Cmaj7  (C4,  E4,  B4)
+    .byte 23, 27, 33        ; 27: B7     (B3,  D#4, A4)
+    .byte 25, 29, 32        ; 28: Db     (Db4, F4,  Ab4)
+    .byte 30, 33, 37        ; 29: F#m    (F#4, A4,  C#5)
+    .byte 30, 37, 40        ; 30: F#m7   (F#4, C#5, E5)
+    .byte 25, 29, 35        ; 31: C#7    (C#4, F4,  B4)
 
 NUM_SONGS = 7
 
-; Per-Song Distinct Dark Techno / Hacker / Demoscene SID Patches (7 Tracks!):
-;   0: "Mainframe 1982" — Cm 3-note PWM Electro Arps + Resonant Saw Bass
-;   1: "Acid 6581"      — E Phrygian 128 BPM TB-303 Acid Techno (dual-voice LP!)
-;   2: "Dark Kernel"    — D Phrygian Brooding Cyberpunk Darkwave (dual-voice LP!)
-;   3: "Zero-Day EBM"   — F# Phrygian Gritty Industrial Hacker Sequencer
-;   4: "Cyber Chase"    — Fm Fast Relentless Hubbard Action Techno
-;   5: "Neural Grid"    — Gm Driving Berlin Trance/Techno Arps (dual-voice LP!)
-;   6: "Root Shell"     — C Phrygian 132 BPM Underground Acid Techno (dual-voice LP!)
-SONG_TEMPO:     .byte  9,  7, 10,  7,  7,  8,  7
-SONG_V1_ARP:    .byte  1,  0,  0,  0,  0,  1,  0
-SONG_V1_VIB:    .byte  0,  0,  1,  0,  1,  0,  0
-SONG_V1_WAVE:   .byte $40, $20, $20, $40, $20, $40, $40
-SONG_V1_ATK:    .byte $41, $61, $61, $61, $61, $41, $61
-SONG_V1_PW:     .byte $05, $08, $08, $02, $08, $04, $03
-SONG_V1_AD:     .byte $06, $05, $07, $03, $05, $06, $04
-SONG_V1_SR:     .byte $45, $24, $55, $13, $65, $45, $23
+; ALL 7 Tracks: Pro-Grade 50 Hz 3-Note PWM Chord-Arpeggio C64 Demoscene / Techno!
+;   0: "1982 Groove"    — Cm  3-note PWM Arps + Resonant Saw Bass (beloved original!)
+;   1: "Silicon Pulse"  — Am  Dark Am/F/Dm/E7 Demoscene Arp Anthem
+;   2: "Night Grid"     — Dm  Deep Cyberpunk Dm/Bb/Gm/A7 Shimmer Arps
+;   3: "Dark Sector"    — Em  Fast Driving Em/C/D/B7 Hacker Techno Arps
+;   4: "Cyber Run"      — Fm  Relentless Fm/Db/Eb/C Hubbard Action Arps
+;   5: "Starlight Grid" — Gm  Lush Gm/Eb/Cm/D Space-Techno Arps
+;   6: "Root Access"    — F#m Underground F#m/D/E/C#7 Techno Arps
+SONG_TEMPO:     .byte 11, 10, 12,  9,  9, 10, 10
+SONG_V1_ARP:    .byte  1,  1,  1,  1,  1,  1,  1
+SONG_V1_VIB:    .byte  0,  0,  0,  0,  0,  0,  0
+SONG_V1_WAVE:   .byte $40, $40, $40, $40, $40, $40, $40
+SONG_V1_ATK:    .byte $41, $41, $41, $41, $41, $41, $41
+SONG_V1_PW:     .byte $06, $05, $07, $03, $04, $05, $04
+SONG_V1_AD:     .byte $07, $07, $08, $05, $06, $07, $06
+SONG_V1_SR:     .byte $46, $46, $57, $35, $45, $46, $35
 SONG_V2_WAVE:   .byte $20, $20, $20, $20, $20, $20, $20
-SONG_V2_AD:     .byte $07, $04, $08, $04, $05, $06, $04
-SONG_V2_SR:     .byte $55, $23, $66, $23, $44, $55, $23
-SONG_FILT_RES:  .byte $c2, $e3, $d3, $b2, $c3, $d3, $e3
+SONG_V2_AD:     .byte $08, $07, $09, $06, $06, $08, $06
+SONG_V2_SR:     .byte $66, $55, $76, $44, $55, $66, $45
+SONG_FILT_RES:  .byte $92, $a2, $b2, $b2, $a2, $92, $b2
 
 SONG_V1_LO: .byte <S0_V1, <S1_V1, <S2_V1, <S3_V1, <S4_V1, <S5_V1, <S6_V1
 SONG_V1_HI: .byte >S0_V1, >S1_V1, >S2_V1, >S3_V1, >S4_V1, >S5_V1, >S6_V1
