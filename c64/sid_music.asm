@@ -29,7 +29,8 @@ sid_install_irq:
 
     lda #0
     sta sid_muted
-    sta sid_song            ; Start on Song 0 (beloved 1982 Groove!)
+    sta sid_song            ; Initialized to 0 briefly; sid_start_random shuffles on enter!
+    sta sid_played_mask
     sta sid_step
     sta sid_tick_cnt
     sta sid_loop_cnt
@@ -266,6 +267,57 @@ sid_apply_patch:
     sta sid_irq_handler._dr_ld+1
     lda SONG_DR_HI,x
     sta sid_irq_handler._dr_ld+2
+    rts
+
+; ----------------------------------------------------------------------------
+; sid_start_random / sid_pick_next_song: True 7-Song Shuffle Bag (0..6)!
+;   Plays all 7 distinct songs in random order before repeating any song,
+;   mixing user-timing LFSR (rng_lo/hi) + CIA timers + jiffy clock + frame_tick!
+; ----------------------------------------------------------------------------
+sid_start_random:
+    sei
+    lda #0
+    sta sid_played_mask
+    lda #$ff
+    sta sid_song
+    jsr sid_pick_next_song
+    jmp sid_set_song        ; applies patch & cli
+
+sid_pick_next_song:
+    lda sid_played_mask
+    cmp #$7f                ; all 7 songs played in current shuffle bag?
+    bne +
+    lda #0
+    sta sid_played_mask
++   lda rng_lo
+    eor rng_hi
+    eor $dc04
+    eor $dc05
+    eor frame_tick
+    eor $a2
+    sec
+-   sbc #NUM_SONGS          ; uniform mod 7 -> 0..6!
+    bcs -
+    adc #NUM_SONGS
+    tax
+_pns_scan:
+    cpx sid_song            ; never repeat immediately across bag boundary
+    beq _pns_next
+    lda SONG_BIT,x
+    and sid_played_mask
+    beq _pns_found
+_pns_next:
+    inx
+    cpx #NUM_SONGS
+    bcc _pns_scan
+    ldx #0
+    beq _pns_scan
+_pns_found:
+    lda SONG_BIT,x
+    ora sid_played_mask
+    sta sid_played_mask
+    txa
+    sta sid_song
     rts
 
 ; ----------------------------------------------------------------------------
@@ -742,24 +794,8 @@ _sfx_done:
     sta sid_loop_cnt
     sta sid_step
     sta sid_tick_cnt
-    ; Random next song in 0..6 from CIA timer + raster beam, never repeating current!
-    lda $dc04
-    eor $d012
-    eor frame_tick
-    and #$07
-    cmp #NUM_SONGS
-    bcc +
-    sec
-    sbc #NUM_SONGS
-+   cmp sid_song
-    bne _pick_ok
-    clc
-    adc #1
-    cmp #NUM_SONGS
-    bcc _pick_ok
-    lda #0
-_pick_ok:
-    sta sid_song
+    ; Pick next unplayed song from 7-song random shuffle bag!
+    jsr sid_pick_next_song
     jsr sid_apply_patch
 _irq_done_j:
     jmp _irq_done
@@ -1181,6 +1217,8 @@ sid_load_irq:
 ; ----------------------------------------------------------------------------
 sid_muted:     .byte 0
 sid_song:      .byte 0
+sid_played_mask: .byte 0
+SONG_BIT:      .byte $01, $02, $04, $08, $10, $20, $40
 sid_step:      .byte 0
 sid_tick_cnt:  .byte 0
 sid_loop_cnt:  .byte 0

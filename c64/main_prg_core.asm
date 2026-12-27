@@ -124,8 +124,13 @@ start:
     sta cur_ch
     sta cur_sub
     lda #$64
+    eor $dc04
+    eor $a2
     sta rng_lo
     lda #$82
+    eor $dc05
+    eor $d012
+    ora #$01                ; guarantee non-zero LFSR seed!
     sta rng_hi
 
     .if IS_D64_BUILD == 1
@@ -145,8 +150,8 @@ _reu_ok:
 
     ; Jump straight into the Hacker Terminal with live welcome info + active prompt!
     jsr ui_enter_main
-    lda #0                  ; Start on Song 0 (1982 Groove -> random rotation 0..6!)
-    jsr sid_set_song
+    jsr mix_hardware_entropy
+    jsr sid_start_random    ; Start on a random song (0..6) & shuffle-bag all 7 songs!
     jsr ui_draw_header
     jsr ui_show_welcome
     jmp turn_ready

@@ -27,11 +27,11 @@ test: d64
 
 # Play Double-Sided 1541 Edition (640 Topics!) with Side A in #8 & Side B in #9 (zero disk swapping, instant load!)
 play:
-	x64sc -silent +drive8truedrive -trapdevice8 -drive9type 1542 +drive9truedrive -trapdevice9 -9 build/c64prg_llm_b.d64 -autostart build/c64prg_llm_a.d64
+	x64sc -silent -autostart-delay-random +drive8truedrive -trapdevice8 -drive9type 1542 +drive9truedrive -trapdevice9 -9 build/c64prg_llm_b.d64 -autostart build/c64prg_llm_a.d64
 
 # Play with authentic cycle-exact 1541-II True Drive Emulation (Side A in #8, Side B in #9)
 play-1541:
-	x64sc -silent -drive8truedrive -drive9type 1542 -drive9truedrive -9 build/c64prg_llm_b.d64 -autostart build/c64prg_llm_a.d64
+	x64sc -silent -autostart-delay-random -drive8truedrive -drive9type 1542 -drive9truedrive -9 build/c64prg_llm_b.d64 -autostart build/c64prg_llm_a.d64
 
 clean:
 	rm -rf build/c64prg_d64.* build/c64prg_llm* build/d64_*.png build/demo_scroller_preview.png
