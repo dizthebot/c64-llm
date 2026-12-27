@@ -913,6 +913,7 @@ ITEMS: List[QAItem] = [
         [
             "play a note in basic", "basic sid sound example", "simple sid poke music",
             "how to make sound in basic", "basic play note sid",
+            "how to make sound", "how to play sound", "make sound c64",
         ],
         "POKE 54296,15; 54277,9; 54278,0; 54273,28; 54276,33 to play sawtooth; 54276,32 clear Gate.",
     ),
