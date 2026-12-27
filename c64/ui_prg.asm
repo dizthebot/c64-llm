@@ -337,10 +337,14 @@ ui_draw_header:
     bne -
     rts
 
+intro_shown: .byte 0
+
 ; ----------------------------------------------------------------------------
 ; ui_clear_terminal: Clear inner Hacker Terminal area (Rows 7..19, cols 1..38)
 ; ----------------------------------------------------------------------------
 ui_clear_terminal:
+    lda #0
+    sta intro_shown
     ldx #7
 _ct_r:
     lda ROW_LO,x
@@ -367,28 +371,18 @@ _ct_c:
 ; ----------------------------------------------------------------------------
 ; ui_show_modal: Centered Hacker Intro Dialog inside Terminal (Rows 7..18)
 ; ----------------------------------------------------------------------------
-ui_show_modal:
+; ----------------------------------------------------------------------------
+; ui_show_welcome: Show info directly inside the terminal box on launch
+;                  (disappears cleanly as soon as the user starts typing!)
+; ----------------------------------------------------------------------------
+ui_show_welcome:
     jsr ui_clear_terminal
+    lda #1
+    sta intro_shown
 
-    ; Top & bottom cyan modal box bars on Rows 7 & 18 (cols 2..37)
-    ldx #35
--   lda #TILE_LINE
-    sta SCREEN_RAM + 7*40 + 2,x
-    sta SCREEN_RAM + 18*40 + 2,x
-    lda #COL_CYAN
-    sta COLOR_RAM + 7*40 + 2,x
-    sta COLOR_RAM + 18*40 + 2,x
-    dex
-    bpl -
-
-    ; Draw modal lines (Rows 8..17, cols 3..36 = 34 chars wide!)
+    ; Draw welcome lines centered inside Terminal (Rows 9..16, cols 3..36 = 34 chars!)
     ldx #33
--   lda STR_M_L1,x
-    sta SCREEN_RAM + 8*40 + 3,x
-    lda #COL_LGREEN
-    sta COLOR_RAM + 8*40 + 3,x
-
-    lda STR_M_L2,x
+-   lda STR_M_L2,x
     sta SCREEN_RAM + 9*40 + 3,x
     lda #COL_CYAN
     sta COLOR_RAM + 9*40 + 3,x
@@ -404,115 +398,37 @@ ui_show_modal:
     sta COLOR_RAM + 11*40 + 3,x
 
     lda STR_M_K1,x
-    sta SCREEN_RAM + 13*40 + 3,x
-    lda #COL_LGRAY
-    sta COLOR_RAM + 13*40 + 3,x
-
-    lda STR_M_KT,x
     sta SCREEN_RAM + 14*40 + 3,x
     lda #COL_LGRAY
     sta COLOR_RAM + 14*40 + 3,x
 
-    lda STR_M_K3,x
+    lda STR_M_KT,x
     sta SCREEN_RAM + 15*40 + 3,x
     lda #COL_LGRAY
     sta COLOR_RAM + 15*40 + 3,x
 
-    lda STR_M_L7,x
-    sta SCREEN_RAM + 17*40 + 3,x
-    lda #COL_YELLOW
-    sta COLOR_RAM + 17*40 + 3,x
+    lda STR_M_K3,x
+    sta SCREEN_RAM + 16*40 + 3,x
+    lda #COL_LGRAY
+    sta COLOR_RAM + 16*40 + 3,x
     dex
     bpl -
 
-    ; Subtle dark-gray separator inside modal on Row 12 (cols 4..35)
+    ; Subtle dark-gray separator on Row 13 (cols 4..35)
     ldx #31
 -   lda #TILE_LINE
-    sta SCREEN_RAM + 12*40 + 4,x
+    sta SCREEN_RAM + 13*40 + 4,x
     lda #COL_DGRAY
-    sta COLOR_RAM + 12*40 + 4,x
+    sta COLOR_RAM + 13*40 + 4,x
     dex
     bpl -
 
     ; Highlight "F1 SID", "F3 TOPICS", "F7 RAND ?" key labels in Bright Cyan!
     ldx #8
 -   lda #COL_CYAN
-    sta COLOR_RAM + 13*40 + 4,x
     sta COLOR_RAM + 14*40 + 4,x
     sta COLOR_RAM + 15*40 + 4,x
-    dex
-    bpl -
-
-    ; Modal side edges & '+' corners (Rows 7..18, cols 2 & 37)
-    ldx #7
--   lda ROW_LO,x
-    sta zp_scr_lo
-    sta zp_col_lo
-    lda ROW_HI,x
-    sta zp_scr_hi
-    clc
-    adc #$d4
-    sta zp_col_hi
-    lda #$2b
-    cpx #7
-    beq _ms_l
-    cpx #18
-    beq _ms_l
-    lda #$5d
-_ms_l:
-    ldy #2
-    sta (zp_scr_lo),y
-    lda #COL_CYAN
-    sta (zp_col_lo),y
-    ldy #37
-    lda #$2b
-    cpx #7
-    beq _ms_r
-    cpx #18
-    beq _ms_r
-    lda #$5d
-_ms_r:
-    sta (zp_scr_lo),y
-    lda #COL_CYAN
-    sta (zp_col_lo),y
-    inx
-    cpx #19
-    bne -
-
-    ; Clear input rows while modal is open
-    ldx #39
-    lda #$20
--   sta SCREEN_RAM + 21*40,x
-    sta SCREEN_RAM + 22*40,x
-    dex
-    bpl -
-    rts
-
-; ----------------------------------------------------------------------------
-; ui_show_how_can_i_help: Clear modal & print clean greeting (no example clutter!)
-; ----------------------------------------------------------------------------
-ui_show_how_can_i_help:
-    jsr ui_clear_terminal
-    ldx #35
--   lda STR_HELP_L1,x
-    sta SCREEN_RAM + 10*40 + 2,x
-    lda #COL_WHITE
-    sta COLOR_RAM + 10*40 + 2,x
-
-    lda STR_HELP_L2,x
-    sta SCREEN_RAM + 11*40 + 2,x
-    lda #COL_WHITE
-    sta COLOR_RAM + 11*40 + 2,x
-
-    lda STR_HELP_L3,x
-    sta SCREEN_RAM + 14*40 + 2,x
-    lda #COL_CYAN
-    sta COLOR_RAM + 14*40 + 2,x
-
-    lda STR_HELP_L4,x
-    sta SCREEN_RAM + 15*40 + 2,x
-    lda #COL_LGREEN
-    sta COLOR_RAM + 15*40 + 2,x
+    sta COLOR_RAM + 16*40 + 4,x
     dex
     bpl -
     rts
@@ -1127,6 +1043,12 @@ _rq_accept:
     ldx input_len
     cpx #68                 ; 2 full indented lines (34 + 34 = 68 chars max!)
     bcs _rq_loop_j
+    pha
+    lda intro_shown
+    beq +
+    jsr ui_clear_terminal   ; wipe welcome text cleanly on first keystroke!
++   pla
+    ldx input_len
     sta INPUT_BUF,x
     ldy #COL_WHITE
     jsr ui_put_prompt_cell
@@ -1223,19 +1145,11 @@ STR_THINKING:  .text " THINKING... 2s  [........]  (TOK 0/2)  "
 STR_STREAMING: .text " STREAMING NEURAL OUTPUT...             "
 STR_FOOTER:    .text "     [F1]SID   [F3]TOPICS   [F7]RAND ?  "
 
-; 34-char centered modal lines (cols 3..36 inside cols 2..37 box!)
-STR_M_L1:      .text "       C64 PROGRAMMER'S LLM       "
+; 34-char centered welcome lines (cols 3..36 inside Terminal box!)
 STR_M_L4:      .text " 6510, VIC-II, SID, BASIC & POKEs "
 STR_M_K1:      .text " F1 SID   : Mute / unmute music   "
 STR_M_KT:      .text " F3 TOPICS: Browse askable topics "
 STR_M_K3:      .text " F7 RAND ?: Ask a random question "
-STR_M_L7:      .text "     [PRESS ANY KEY TO START]     "
-
-; 36-char clean greeting lines (cols 2..37)
-STR_HELP_L1:   .text "How can I help with the 1982 C64    "
-STR_HELP_L2:   .text "Programmer's Reference Guide?       "
-STR_HELP_L3:   .text "Type your question below + RETURN,  "
-STR_HELP_L4:   .text "or press F3 to browse all topics.   "
 
 ; 36-char F3 Topics Directory lines
 STR_TOP_ALL:   .text "ALL TOPICS "

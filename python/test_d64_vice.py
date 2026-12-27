@@ -185,19 +185,16 @@ def main() -> None:
     d64_b = (build / "c64prg_llm_b.d64").resolve()
     labels = parse_64tass_labels(build / "c64prg_d64.lbl")
 
-    modal_wait = labels["modal_wait"]
     turn_ready = labels["turn_ready"]
     run_q = labels["run_question"]
     irq_addr = labels["sid_irq_handler"]
     gen_buf = labels["GEN_BUF"]
     sample_mode = labels["llm_sample_mode"]
     cur_ch_addr = labels["cur_ch"]
-    sw_wait = labels["ui_show_disk_swap"] + 0  # we'll break on _sw_wait via label or d64_send_init
-    # Find _sw_wait or break on d64_send_init? Let's break right inside ui_show_disk_swap!
     swap_entry = labels["ui_show_disk_swap"]
 
     shots = {
-        "modal": (build / "d64_modal.png").resolve(),
+        "welcome": (build / "d64_welcome.png").resolve(),
         "topics1": (build / "d64_topics_p1.png").resolve(),
         "topics2": (build / "d64_topics_p2.png").resolve(),
         "e00": (build / "d64_e00_c64.png").resolve(),
@@ -219,20 +216,15 @@ def main() -> None:
     mon = None
     try:
         mon = ViceRemoteMon("127.0.0.1", port)
-        bp_modal = mon.set_break(modal_wait)
         mon.set_break(turn_ready)
 
         print("1. Booting Side A (c64prg_llm_a.d64) on cycle-exact x64sc + 1541-II...", flush=True)
         mon.run_to_break(90.0)
-        mon.cmd(f"del {bp_modal}")
         mon.step_frames(irq_addr, 40)
-        mon.cmd(f'screenshot "{shots["modal"]}" 2')
+        mon.cmd(f'screenshot "{shots["welcome"]}" 2')
 
-        # Dismiss modal -> EXACT mode for deterministic bit-exact checks
+        # Ensure EXACT mode for deterministic bit-exact checks
         mon.cmd(f"> {sample_mode:04x} 01")
-        mon.cmd("> 0277 20")
-        mon.cmd("> c6 01")
-        mon.run_to_break(30.0)
 
         # Capture F3 Topics Page 1 & Page 2!
         mon.inject_petscii(irq_addr, bytes([0x86]), wait_frames=4)

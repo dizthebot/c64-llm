@@ -143,29 +143,13 @@ _reu_halt:
 _reu_ok:
     .endif
 
-    ; Jump straight into the Hacker Terminal with live $D016 scroller + info modal!
+    ; Jump straight into the Hacker Terminal with live welcome info + active prompt!
     jsr ui_enter_main
-    lda #0                  ; Start on Song 0 (1982 Groove -> auto-rotates 0..3!)
+    lda #0                  ; Start on Song 0 (1982 Groove -> random rotation 0..6!)
     jsr sid_set_song
     jsr ui_draw_header
-    jsr ui_show_modal
-
-modal_wait:
-    jsr rng_next
-    jsr KERNAL_GETIN
-    beq modal_wait
-    cmp #$85                ; F1 mute toggle even while modal is open!
-    beq _m_mute
-    cmp #$89
-    beq _m_mute
-    jsr mix_hardware_entropy
-    jsr sfx_enter
-    jsr ui_show_how_can_i_help
+    jsr ui_show_welcome
     jmp turn_ready
-_m_mute:
-    jsr sid_toggle_mute
-    jsr sfx_fkey
-    jmp modal_wait
 
 mix_hardware_entropy:
     lda $dc04
