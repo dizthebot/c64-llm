@@ -114,22 +114,25 @@ _d64_loaded_ok:
     rts
 
 ; ----------------------------------------------------------------------------
-; d64_suspend_irq / d64_resume_irq: Safe IEC serial I/O wrapper
+; d64_suspend_irq / d64_resume_irq: Music-While-Loading Safe IEC I/O Wrapper!
+;   Pauses only the heavy VIC raster-split wave (keeps SID volume & 60 Hz music
+;   playing continuously via lightweight sid_load_irq during 1541 LOAD!)
 ; ----------------------------------------------------------------------------
 d64_suspend_irq:
     sei
     lda #$00
-    sta $d01a               ; disable VIC raster IRQ
-    sta $d015               ; disable sprites so DMA doesn't break IEC timing
-    sta $d418               ; silence SID cleanly during disk transfer
+    sta $d01a               ; disable heavy VIC raster IRQ (keeps IEC bit timing clean!)
+    sta $d015               ; keep sprites off
+    lda #$08
+    sta $d016               ; crisp 40-col Hi-Res while loading
     lda #$ff
     sta $d019               ; ack pending VIC IRQ
-    lda #$31
+    lda #<sid_load_irq
     sta $0314
-    lda #$ea
-    sta $0315               ; restore standard KERNAL IRQ ($EA31)
+    lda #>sid_load_irq
+    sta $0315               ; lightweight 60 Hz SID music IRQ -> chains to $EA31!
     lda #$81
-    sta $dc0d               ; enable CIA1 Timer A IRQ for KERNAL
+    sta $dc0d               ; enable CIA1 Timer A IRQ for KERNAL + SID music
     lda $dc0d               ; clear any pending CIA1 flags
     cli
     rts
@@ -138,13 +141,8 @@ d64_resume_irq:
     sei
     lda #$00
     sta $d015               ; keep sprites off (pure expanding ribbon sine wave!)
-    jsr sid_reattach_irq    ; restore 3-state raster-split + live SID IRQ without resetting song!
-    ; Restore SID volume immediately if not muted
-    lda sid_muted
-    bne +
-    lda #$1f
-    sta $d418
-+   cli
+    jsr sid_reattach_irq    ; restore 5-state copperbar raster-split + live SID IRQ!
+    cli
     rts
 
 ; ----------------------------------------------------------------------------

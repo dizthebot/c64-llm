@@ -51,7 +51,13 @@ RECIP_LUT:   .binary "gen_d64/recip_lut.bin"
 * = $4000
 BLOOM_4KB:   .binary "gen_d64/bloom_4kb.bin"    ; 4,096 B (32,768 bits, 2,118 words!)
 STOP_WORDS:  .binary "gen_d64/stop_words.bin"   ;   548 B ($5000-$5223)
-    .cerror * > $5280, "STOP_WORDS overflow into $5280!"
+; Song 6 ("8-Bit Boogie") Voice 1 (64 B in free $5224-$527F pocket!)
+S6_V1:
+    .byte 36, 40, 43, $ff,   40, 43, 45, 43,    41, 38, 35, $ff,   38, 41, 43, 40
+    .byte 36, 40, 43, 48,    45, $fe, 43, 40,   38, 40, 41, 38,    43, $fe, 40, 38
+    .byte 45, $fe, 43, 41,   40, $fe, 43, 45,   41, $fe, 38, 36,   35, $fe, 38, 43
+    .byte 48, 45, 43, 40,    41, 43, 45, $ff,   43, 40, 38, 35,    36, $fe, $ff, $ff
+    .cerror * > $5280, "STOP_WORDS+S6_V1 overflow into $5280!"
 
 ; ----------------------------------------------------------------------------
 ; Tokenizer + 1024-Bucket 16-Chapter Router + Boot Init ($5280-$57FF)
@@ -133,6 +139,13 @@ _bi_qnext:
     jmp _bi_qsq
 _bi_done:
     rts
+
+; Song 6 ("8-Bit Boogie") Voice 2 (64 B in free $57AE-$57FF pocket!)
+S6_V2:
+    .byte  0, 12,  4,  7,     0, 12,  7,  4,     5, 17,  9, 12,     7, 19, 11, 14
+    .byte  0, 12,  4,  7,     9, 21, 12, 16,     2, 14,  5,  9,     7, 19, 11,  7
+    .byte  5, 17,  9, 12,     0, 12,  4,  7,     2, 14,  5,  9,     7, 19, 11, 14
+    .byte  0, 12,  9, 21,     5, 17,  2, 14,     7, 19, 11,  7,     0, 12,  0, $ff
 
     .cerror * > $5800, "D64 engine code overflow into $5800!"
 

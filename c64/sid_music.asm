@@ -213,7 +213,7 @@ _dlw_nxt:
 +   rts
 
 ; ----------------------------------------------------------------------------
-; sid_apply_patch: Load per-song SID Voice 1 & Voice 2 timbre/ADSR/PW registers
+; sid_apply_patch: Load per-song SID Voice 1 & Voice 2 timbre/ADSR/PW + track ptrs
 ; ----------------------------------------------------------------------------
 sid_apply_patch:
     ldx sid_song
@@ -249,15 +249,34 @@ sid_apply_patch:
     sta sid_v1_vib
     lda SONG_FILT_RES,x
     sta $d417               ; tailored 6581 resonance + routing per song!
+    ; Patch 64-step track base pointers (zero Zero-Page bytes touched in IRQ!)
+    lda SONG_V1_LO,x
+    sta sid_irq_handler._v1_ld+1
+    sta sid_irq_handler._sd_v1_ld+1
+    lda SONG_V1_HI,x
+    sta sid_irq_handler._v1_ld+2
+    sta sid_irq_handler._sd_v1_ld+2
+    lda SONG_V2_LO,x
+    sta sid_irq_handler._v2_ld+1
+    sta sid_irq_handler._sd_v2_ld+1
+    lda SONG_V2_HI,x
+    sta sid_irq_handler._v2_ld+2
+    sta sid_irq_handler._sd_v2_ld+2
+    lda SONG_DR_LO,x
+    sta sid_irq_handler._dr_ld+1
+    lda SONG_DR_HI,x
+    sta sid_irq_handler._dr_ld+2
     rts
 
 ; ----------------------------------------------------------------------------
-; sid_set_song: Switch active tune A (0..3) cleanly
+; sid_set_song: Switch active tune A (0..6) cleanly
 ; ----------------------------------------------------------------------------
 sid_set_song:
     sei
-    and #$03
-    sta sid_song
+    cmp #NUM_SONGS
+    bcc +
+    lda #0
++   sta sid_song
     lda #0
     sta sid_step
     sta sid_tick_cnt
@@ -692,7 +711,8 @@ _eta_chk:
     sta SCREEN_RAM + 21*40 + 13
 _eta_done:
 
-    ; --- E. Voice 3 SFX Auto-Release ---
+    ; --- E. Voice 3 SFX Auto-Release (also entry point for sid_load_irq during 1541 LOAD!) ---
+_sid_music_only:
     lda sfx_timer
     beq _sfx_done
     dec sfx_timer
@@ -706,7 +726,7 @@ _sfx_done:
     beq +
     jmp _irq_done
 +
-    ; --- G. Peaceful Silence Breathing Room -> Auto-Rotate to Next Tune (0..3)! ---
+    ; --- G. Peaceful Silence -> Pick RANDOM Next Tune (0..6, never same twice!) ---
     lda sid_resting
     beq _music_active
     inc sid_rest_lo
@@ -722,10 +742,23 @@ _sfx_done:
     sta sid_loop_cnt
     sta sid_step
     sta sid_tick_cnt
-    ; Rotate automatically to the next distinct C64 composition (0 -> 1 -> 2 -> 3 -> 0)!
-    inc sid_song
-    lda sid_song
-    and #$03
+    ; Random next song in 0..6 from CIA timer + raster beam, never repeating current!
+    lda $dc04
+    eor $d012
+    eor frame_tick
+    and #$07
+    cmp #NUM_SONGS
+    bcc +
+    sec
+    sbc #NUM_SONGS
++   cmp sid_song
+    bne _pick_ok
+    clc
+    adc #1
+    cmp #NUM_SONGS
+    bcc _pick_ok
+    lda #0
+_pick_ok:
     sta sid_song
     jsr sid_apply_patch
 _irq_done_j:
@@ -933,34 +966,25 @@ _v1_do_arp:
     sta $d401
 _arp_skip:
 
-    ; 64-Step Sequencer across all 4 Full A-B-C-D C64 Compositions (256 steps total!)
+    ; 64-Step Sequencer across all 7 Full A-B-C-D C64 Compositions!
     lda sid_tick_cnt
     beq +
     jmp _step_dec
 +   ldx sid_song
     lda SONG_TEMPO,x
     sta sid_tick_cnt
+    ldx sid_step
 
-    txa
-    asl
-    asl
-    asl
-    asl
-    asl
-    asl                     ; song * 64 (0, 64, 128, 192 -> fits in 8-bit X!)
-    clc
-    adc sid_step
-    tax
-
-    ; --- Voice 1: Arpeggio Chord Mode (Song 0) OR Singing Lead Melody (Songs 1..3) ---
-    lda SONG_V1_DATA,x
+    ; --- Voice 1: Arpeggio Chord Mode (Songs 0 & 5) OR Singing Lead Melody ---
+_v1_ld:
+    lda $ffff,x             ; self-mod patched by sid_apply_patch!
     cmp #$fe                ; $FE = HOLD/TIE (keep singing smoothly with vibrato!)
     beq _v2_bass
     cmp #$ff                ; $FF = REST (release gate)
     beq _v1_rest
     ldy sid_v1_arp
     beq _v1_melody
-    ; Chord Arpeggio mode (Song 0 — 100% original 1982 Groove!)
+    ; Chord Arpeggio mode (Songs 0 & 5!)
     sta sid_cur_chord
     lda #0
     sta sid_arp_phase
@@ -973,7 +997,7 @@ _arp_skip:
     tay
     jmp _v1_trig
 _v1_melody:
-    ; Pure Melodic Lead mode (Songs 1, 2, 3 — direct chromatic note index!)
+    ; Pure Melodic Lead mode (direct chromatic note index!)
     tay
     lda #0
     sta sid_v1_age
@@ -998,7 +1022,8 @@ _v1_rest:
 
     ; --- Voice 2: Driving Bass / Pad ($FE = sustain/tie, $FF = rhythmic rest) ---
 _v2_bass:
-    lda SONG_V2_DATA,x
+_v2_ld:
+    lda $ffff,x             ; self-mod patched by sid_apply_patch!
     cmp #$fe
     beq _v3_drums
     cmp #$ff
@@ -1017,13 +1042,34 @@ _v2_rest:
     lda sid_v2_wave
     sta $d40b
 
-    ; --- Voice 3: Rob Hubbard Simmons Drum Hit Trigger (ONLY if no UI SFX active!) ---
+    ; --- Voice 3: Rob Hubbard Simmons Drum Synth (2-bit packed, 4 steps/byte!) ---
 _v3_drums:
     lda sfx_timer
-    bne _step_adv
-    lda SONG_DRUM_DATA,x
-    beq _step_adv
-    sta sid_drum_type
+    bne _step_adv_j
+    txa
+    lsr
+    lsr
+    tay
+_dr_ld:
+    lda $ffff,y             ; self-mod patched to 16-byte packed drum track!
+    sta irq_t0
+    txa
+    and #$03
+    tay
+    lda irq_t0
+    beq _step_adv_j
+    cpy #0
+    beq _dr_mask
+-   lsr
+    lsr
+    dey
+    bne -
+_dr_mask:
+    and #$03
+    bne +
+_step_adv_j:
+    jmp _step_adv
++   sta sid_drum_type
     lda #0
     sta sid_drum_tick
     lda sid_drum_type
@@ -1084,11 +1130,7 @@ _step_adv:
     sta sid_step
     bne _irq_done
 
-    ; Completed 64-step cycle -> play 2 full cycles, then rest peacefully & rotate song!
-    inc sid_loop_cnt
-    lda sid_loop_cnt
-    cmp #2
-    bne _irq_done
+    ; Completed full 64-step A+B+C+D cycle -> rest peacefully & rotate to next song!
     lda #1
     sta sid_resting
     lda #0
@@ -1107,23 +1149,16 @@ _step_dec:
     lda sid_tick_cnt
     cmp #2
     bne _sd_only
-    lda sid_song
-    asl
-    asl
-    asl
-    asl
-    asl
-    asl                     ; song * 64!
-    clc
-    adc sid_step
-    tax
-    lda SONG_V1_DATA,x
+    ldx sid_step
+_sd_v1_ld:
+    lda $ffff,x
     cmp #$fe
     beq _sd_v2
     lda sid_v1_wave
     sta $d404
 _sd_v2:
-    lda SONG_V2_DATA,x
+_sd_v2_ld:
+    lda $ffff,x
     cmp #$fe
     beq _sd_only
     lda sid_v2_wave
@@ -1133,6 +1168,13 @@ _sd_only:
 
 _irq_done:
     jmp $ea31               ; KERNAL keyboard scan + RTI once per frame!
+
+; ----------------------------------------------------------------------------
+; sid_load_irq: Lightweight 60 Hz CIA1 IRQ during 1541 disk LOAD (music keeps playing!)
+; ----------------------------------------------------------------------------
+sid_load_irq:
+    inc frame_tick
+    jmp sid_irq_handler._sid_music_only
 
 ; ----------------------------------------------------------------------------
 ; Static SID & Raster FX State (Normal RAM — zero Zero-Page bytes!)
@@ -1226,7 +1268,7 @@ NOTE_HI:
     .byte $22, $24, $26, $28, $2b, $2d, $30, $33, $36, $39, $3d, $40
     .byte $44
 
-; Classic C64 3-Note Arpeggio Chords for Song 0 ("1982 Groove" — 12 chords for full A-B-C-D!)
+; Classic C64 3-Note Arpeggio Chords (16 chords for Songs 0 & 5!)
 CHORD_NOTES:
     .byte 24, 27, 31        ;  0: Cm   (C4, Eb4, G4)
     .byte 27, 31, 34        ;  1: Eb   (Eb4, G4, Bb4)
@@ -1240,24 +1282,40 @@ CHORD_NOTES:
     .byte 29, 36, 39        ;  9: Fm7  (F4, C5, Eb5)
     .byte 32, 39, 44        ; 10: Ab5  (Ab4, Eb5, Ab5)
     .byte 31, 35, 41        ; 11: G7   (G4, B4, F5)
+    .byte 31, 34, 38        ; 12: Gm   (G4, Bb4, D5)
+    .byte 34, 38, 43        ; 13: Gm7  (Bb4, D5, G5)
+    .byte 30, 33, 38        ; 14: D7   (F#4, A4, D5)
+    .byte 31, 36, 39        ; 15: Cm6  (G4, C5, Eb5)
 
-; Per-Song Distinct SID Patches (4 Classic Hubbard/Galway/Tel Style Compositions!)
-;   Song 0: "1982 Groove"   — Classic Cm 3-note PWM Arp + Resonant LP Saw Bass + Electro Drums
-;   Song 1: "Neon Hero"     — Heroic Am Saw+Pulse Bite Lead w/ Vibrato + PWM Pulse Bass + Rock Drums
-;   Song 2: "Midnight Bell" — Slow Dm Shimmering Triangle Bells w/ Vibrato + Warm Filtered Pad
-;   Song 3: "Bit Funk 64"   — Fast Em Staccato Narrow-Square Funk + Syncopated Bass + Funk Beat
-SONG_TEMPO:     .byte 11,  9, 15,  7
-SONG_V1_ARP:    .byte  1,  0,  0,  0
-SONG_V1_VIB:    .byte  0,  1,  1,  0        ; delayed expressive vibrato on singing leads!
-SONG_V1_WAVE:   .byte $40, $20, $10, $40    ; main sustain waveform
-SONG_V1_ATK:    .byte $41, $61, $31, $61    ; 1-frame biting attack transient (Saw+Pulse / Tri+Saw!)
-SONG_V1_PW:     .byte $06, $08, $08, $02
-SONG_V1_AD:     .byte $07, $09, $0b, $04
-SONG_V1_SR:     .byte $46, $98, $49, $24
-SONG_V2_WAVE:   .byte $20, $40, $40, $20
-SONG_V2_AD:     .byte $08, $06, $3a, $05
-SONG_V2_SR:     .byte $66, $54, $a8, $33
-SONG_FILT_RES:  .byte $92, $72, $52, $a2    ; tailored 6581 analog resonance on Voice 2!
+NUM_SONGS = 7
+
+; Per-Song Distinct SID Patches (7 Classic Hubbard/Galway/Tel Style Compositions!)
+;   0: "1982 Groove"   — Cm 3-note PWM Arp + Resonant LP Saw Bass + Electro Drums
+;   1: "Neon Hero"     — Am Saw+Pulse Bite Lead w/ Vibrato + PWM Pulse Bass + Rock
+;   2: "Midnight Bell" — Dm Shimmering Triangle Bells w/ Vibrato + Warm Pad
+;   3: "Bit Funk 64"   — Em Staccato Narrow-Square Funk + Syncopated Bass
+;   4: "Cyber Chase"   — Fm Fast Hubbard Action Saw Lead + Pumping 8th Bass
+;   5: "Starlight Arp" — Gm Soaring Galway Space Arps + Sweeping Resonant Bass
+;   6: "8-Bit Boogie"  — C Major Cheerful Arcade Square Lead + Walking Bass
+SONG_TEMPO:     .byte 11,  9, 15,  7,  7, 10,  8
+SONG_V1_ARP:    .byte  1,  0,  0,  0,  0,  1,  0
+SONG_V1_VIB:    .byte  0,  1,  1,  0,  1,  0,  0
+SONG_V1_WAVE:   .byte $40, $20, $10, $40, $20, $40, $40
+SONG_V1_ATK:    .byte $41, $61, $31, $61, $61, $41, $41
+SONG_V1_PW:     .byte $06, $08, $08, $02, $08, $05, $04
+SONG_V1_AD:     .byte $07, $09, $0b, $04, $06, $08, $05
+SONG_V1_SR:     .byte $46, $98, $49, $24, $86, $56, $44
+SONG_V2_WAVE:   .byte $20, $40, $40, $20, $20, $20, $40
+SONG_V2_AD:     .byte $08, $06, $3a, $05, $05, $08, $05
+SONG_V2_SR:     .byte $66, $54, $a8, $33, $55, $66, $44
+SONG_FILT_RES:  .byte $92, $72, $52, $a2, $82, $92, $62
+
+SONG_V1_LO: .byte <S0_V1, <S1_V1, <S2_V1, <S3_V1, <S4_V1, <S5_V1, <S6_V1
+SONG_V1_HI: .byte >S0_V1, >S1_V1, >S2_V1, >S3_V1, >S4_V1, >S5_V1, >S6_V1
+SONG_V2_LO: .byte <S0_V2, <S1_V2, <S2_V2, <S3_V2, <S4_V2, <S5_V2, <S6_V2
+SONG_V2_HI: .byte >S0_V2, >S1_V2, >S2_V2, >S3_V2, >S4_V2, >S5_V2, >S6_V2
+SONG_DR_LO: .byte <S0_DR, <S1_DR, <S2_DR, <S3_DR, <S4_DR, <S5_DR, <S6_DR
+SONG_DR_HI: .byte >S0_DR, >S1_DR, >S2_DR, >S3_DR, >S4_DR, >S5_DR, >S6_DR
 
 ; Smooth 8-Step Sine Vibrato Offset Table (signed +/-26 Hz units on C4-C5!)
 VIB_OFF:        .byte 0, 16, 26, 16, 0, $f0, $e6, $f0
@@ -1269,6 +1327,6 @@ KICK_FREQ_HI:   .byte $1c, $0b, $06, $03, $01
 ; Rob Hubbard Simmons Snare Sweeping Noise Pitch Table (crack -> sizzle!)
 SNARE_FREQ_HI:  .byte $0d, $62, $4c, $38, $2a, $20
 
-; (4 x 64-Step SONG_V1_DATA / SONG_V2_DATA / SONG_DRUM_DATA live at $B700-$B9FF via sid_songs.inc!)
-
+; (Songs 0..4 V1/V2 + all 7 packed drums live at $B700-$B9EF via sid_songs.inc!)
+    .include "sid_songs_extra.inc"
     .include "demo_scroller_data.inc"
