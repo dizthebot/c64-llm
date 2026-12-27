@@ -41,6 +41,7 @@ from d64_data.common import (
     DEC_GRP_BASE,
     DEC_ITEM_BASE,
     DEC_WORD_START,
+    FUZZY_PROG_WORDS,
     MAX_IN_VOCAB,
     NUM_EXPERTS,
     ROUTER_DH,
@@ -102,6 +103,17 @@ def pack_stopwords_bin() -> bytes:
         if 1 <= len(sc) <= 15:
             blob.append(len(sc))
             blob.extend(sc)
+    blob.append(0)
+    return bytes(blob)
+
+
+def pack_fuzzy_words_bin() -> bytes:
+    blob = bytearray()
+    for w in FUZZY_PROG_WORDS:
+        sc = ascii_to_c64_mixed_scrcode(w.lower())
+        assert 5 <= len(sc) <= 15
+        blob.append(len(sc))
+        blob.extend(sc)
     blob.append(0)
     return bytes(blob)
 
@@ -233,12 +245,14 @@ def export_all() -> None:
     (gen / "qsq_lo.bin").write_bytes((qsq & 0xFF).astype(np.uint8).tobytes())
     (gen / "qsq_hi.bin").write_bytes((qsq >> 8).astype(np.uint8).tobytes())
 
-    # 2. 4 KB Bloom Filter + Stopwords
+    # 2. 4 KB Bloom Filter + Stopwords + 46-Word Selective Fuzzy Programming Dictionary
     bf = (src / "bloom_4kb.bin").read_bytes()
     sw_bin = pack_stopwords_bin()
+    fz_bin = pack_fuzzy_words_bin()
     (gen / "bloom_4kb.bin").write_bytes(bf)
     (gen / "stop_words.bin").write_bytes(sw_bin)
-    print(f"Tokenizer: bloom_4kb={len(bf)} B + stop_words={len(sw_bin)} B (total {len(bf)+len(sw_bin)} B <= 6144 B)")
+    (gen / "fuzzy_words.bin").write_bytes(fz_bin)
+    print(f"Tokenizer: bloom_4kb={len(bf)} B + stop_words={len(sw_bin)} B + fuzzy_words={len(fz_bin)} B")
 
     # 3. Resident Top-Level 16-Chapter Router ($9E00-$B6E8 = 6,377 B, 1024->12->17 int4/int8!)
     rd = torch.load(src / "router.pt", map_location="cpu", weights_only=False)

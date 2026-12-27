@@ -278,8 +278,73 @@ def word_to_2hash_ids(word: str) -> Tuple[int, int]:
     return t1, t2
 
 
+# Selective 46-word core C64 programming dictionary for 1-edit typo recovery
+# (len >= 5, pure letters ONLY -> never touches hex $D018, POKE numbers, or short opcodes!)
+FUZZY_PROG_WORDS: Tuple[str, ...] = (
+    # Memory & CPU
+    "memory", "address", "register", "pointer", "vector", "stack",
+    "accumulator", "assembly", "instruction", "opcode", "subroutine",
+    "interrupt", "banking", "processor",
+    # Graphics / VIC-II / Sprites
+    "screen", "border", "background", "color", "character", "charset",
+    "bitmap", "sprite", "collision", "raster", "scroll", "multicolor",
+    # Sound / SID
+    "channel", "voice", "volume", "filter", "waveform", "envelope", "frequency",
+    # BASIC / KERNAL / Disk I/O
+    "basic", "kernal", "print", "input", "variable", "string", "array",
+    "function", "command", "random", "cursor", "directory", "program",
+)
+
+
+def fuzzy_match_prog_word(word: str) -> str | None:
+    """Exact mirror of 6502 tk_fuzzy_match: 1-edit match on len>=5 pure-alpha words."""
+    L = len(word)
+    if L < 5 or not word.isalpha():
+        return None
+    for d in FUZZY_PROG_WORDS:
+        M = len(d)
+        if L == M:
+            diffs = [i for i in range(L) if word[i] != d[i]]
+            if len(diffs) == 1:
+                return d
+            if (
+                len(diffs) == 2
+                and diffs[1] == diffs[0] + 1
+                and word[diffs[0]] == d[diffs[1]]
+                and word[diffs[1]] == d[diffs[0]]
+            ):
+                return d
+        elif L + 1 == M:  # missing 1 char (e.g. memoy -> memory)
+            i = j = skips = 0
+            while i < L and j < M:
+                if word[i] == d[j]:
+                    i += 1
+                    j += 1
+                else:
+                    skips += 1
+                    j += 1
+                    if skips > 1:
+                        break
+            if skips <= 1:
+                return d
+        elif L == M + 1:  # extra 1 char (e.g. memmory -> memory)
+            i = j = skips = 0
+            while i < L and j < M:
+                if word[i] == d[j]:
+                    i += 1
+                    j += 1
+                else:
+                    skips += 1
+                    i += 1
+                    if skips > 1:
+                        break
+            if skips <= 1:
+                return d
+    return None
+
+
 def encode_prompt_2hash(prompt: str, bf: bytes) -> List[int]:
-    """Exact mirror of 6502 tokenizer.asm Bloom + Plural Stemming + 2-Hash Neural Encoder!"""
+    """Exact mirror of 6502 tokenizer_d64.asm: Stopwords -> Bloom -> Stem -> Fuzzy -> 2-Hash!"""
     if prompt.strip() == "<UNK>":
         return [IN_UNK]
     toks: List[int] = []
@@ -293,7 +358,12 @@ def encode_prompt_2hash(prompt: str, bf: bytes) -> List[int]:
             t1, t2 = word_to_2hash_ids(w[:-1])
             toks.extend((t1, t2))
         else:
-            toks.append(IN_UNK)
+            fixed = fuzzy_match_prog_word(w)
+            if fixed is not None:
+                t1, t2 = word_to_2hash_ids(fixed)
+                toks.extend((t1, t2))
+            else:
+                toks.append(IN_UNK)
         if len(toks) >= MAX_PROMPT_TOKS:
             break
     if not toks:

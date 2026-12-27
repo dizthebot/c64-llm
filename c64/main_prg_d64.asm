@@ -20,13 +20,15 @@ IS_D64_BUILD = 1
     .include "llm.asm"
     .include "gen_d64/generated_d64.inc"
     .include "d64_loader.asm"
-    .cerror * > $3400, "Code overflow into $3400 sprites!"
+    .include "tk_fuzzy.asm"
+    .cerror * > $3400, "Code overflow into $3400 fuzzy table!"
 
 ; ----------------------------------------------------------------------------
-; 3 Multicolor Hardware Sprites ($3400-$34BF, pointers $D0/$D1/$D2!)
+; Selective 46-Word C64 Programming Typo Dictionary ($3400-$357F, 375 B!)
 ; ----------------------------------------------------------------------------
 * = $3400
-DEMO_SPRITES: .binary "demo_sprites.bin"
+FUZZY_WORDS: .binary "gen_d64/fuzzy_words.bin"
+    .cerror * > $3580, "FUZZY_WORDS overflow into $3580 LUTs!"
 
 ; ----------------------------------------------------------------------------
 ; Math LUTs ($3580-$37FF)
@@ -67,7 +69,7 @@ d64_boot_init:
     lda #$ff
     sta loaded_expert
 
-    ; Copy 26 pages ($1A00 = 6,656 B >= 6,593 B) from ROUTER_PACKED ($5800) -> $9E00
+    ; Copy 28 pages ($1C00 = 7,168 B: Router $5800-$70E8 + 64-Step SID Songs $7100-$73FF) -> $9E00-$B9FF!
     lda #<ROUTER_PACKED
     sta zp_ptr0_lo
     lda #>ROUTER_PACKED
@@ -76,7 +78,7 @@ d64_boot_init:
     sta zp_kv_lo
     lda #>ROUTER_BASE
     sta zp_kv_hi
-    ldx #26
+    ldx #28
     ldy #0
 _bi_cp:
     lda (zp_ptr0_lo),y
@@ -135,8 +137,13 @@ _bi_done:
     .cerror * > $5800, "D64 engine code overflow into $5800!"
 
 ; ----------------------------------------------------------------------------
-; Contiguous Packed Router Payload ($5800-$71C0, relocated to $9E00 at boot!)
-; Keeping this right at $5800 avoids 24 KB of zero-gap bloat in C64PRGLLM!
+; Contiguous Packed Router ($5800-$70E8) + 64-Step SID Songs ($7100-$73FF)
+; Relocated together to $9E00-$B9FF at boot before Experts load into $5800!
 ; ----------------------------------------------------------------------------
 * = $5800
-ROUTER_PACKED: .binary "gen_d64/router.bin"     ; 6,593 B ($9E00-$B7C0 after boot copy!)
+ROUTER_PACKED: .binary "gen_d64/router.bin"     ; 6,377 B ($9E00-$B6E8 after boot copy!)
+    .cerror * > $7100, "Router overflow into $7100 SID songs!"
+
+* = $7100
+    .include "sid_songs.inc"                    ;   768 B ($B700-$B9FF after boot copy!)
+    .cerror * > $7400, "SID songs overflow into $7400 ($BA00 K_CACHE)!"

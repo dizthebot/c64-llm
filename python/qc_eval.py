@@ -278,7 +278,7 @@ OOD_QC: List[str] = [
     "what is python programming",
     "poke 52343",
     "poke 53676",
-    "sid filer",
+    "sid banana",
     "who is president of usa",
     "what is bitcoin",
     "tell me about mars",
@@ -375,6 +375,37 @@ def main() -> None:
     print(f"\n3. FULL 640-TOPIC TRAINING PROMPTS ({tot_p} prompts):")
     print(f"   Router exact             : {ok_r}/{tot_p} ({100*ok_r/tot_p:.2f}%)")
     print(f"   Router + Sub-Encoder     : {ok_both}/{tot_p} ({100*ok_both/tot_p:.2f}%)")
+
+    # 4. Selective Programming Typo Recovery QC
+    typo_tests = [
+        ("how much memoy does c64 have", ["64 kb", "64kb"]),
+        ("where is charcter memory", ["$d000", "$d018", "char"]),
+        ("how to change boder color", ["53280", "$d020", "border"]),
+        ("how many sprtie does c64 have", ["8", "sprite"]),
+        ("what is sid fliter", ["filter", "$d415", "$d417"]),
+        ("how to clear the screne", ["147", "chr$", "clear"]),
+        ("what are 6510 regitser", ["6510", "a", "x", "y"]),
+        ("what is a raster interupt", ["raster", "$d012", "irq"]),
+        ("how to list disk directry", ["load", "$", ",8", "list"]),
+        ("tell me about prnit", ["print"]),
+    ]
+    tp_ok = 0
+    print("\n" + "=" * 76)
+    print(f"4. PROGRAMMING TYPO RECOVERY QC ({len(typo_tests)} typo queries)")
+    print("=" * 76)
+    for q, exp in typo_tests:
+        tids = encode_prompt_2hash(q, bf)
+        ch, t1, mg = run_router_with_gate(router, tids)
+        if ch == REFUSAL_CLASS:
+            print(f"  MISS: {q!r:34s} -> REFUSE")
+        else:
+            sub, _ = run_int4_net(sub_encs[ch], tids, bucket_mask=0x1FF)
+            ans = by_ch[ch][sub].answer
+            if any(s in ans.lower() for s in exp):
+                tp_ok += 1
+            else:
+                print(f"  MISS: {q!r:34s} -> [E{ch:02d}] {ans[:65]}")
+    print(f"  Typo Recovery Score: {tp_ok}/{len(typo_tests)} ({100*tp_ok/len(typo_tests):.1f}%)")
 
 
 if __name__ == "__main__":

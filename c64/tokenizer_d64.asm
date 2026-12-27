@@ -80,22 +80,27 @@ _tk_word_end:
     ; 3. Plural stemming: if len >= 4 and last char == 's' ($13), retry len-1!
     lda zp_word_len
     cmp #4
-    bcc _tk_emit_unk
+    bcc _tk_try_fuzzy
     clc
     adc zp_word_start
     tax
     dex
     lda INPUT_BUF,x
     cmp #$13                ; 's' in C64 mixed-case screen codes
-    bne _tk_emit_unk
+    bne _tk_try_fuzzy
     dec zp_word_len
     jsr _compute_hashes
     jsr _bloom_probe
     bcc _tk_emit_2hash
     inc zp_word_len
 
+_tk_try_fuzzy:
+    ; 4. Selective 1-edit typo recovery on 46 core C64 programming words (len>=5, a-z only)!
+    jsr tk_fuzzy_match
+    bcc _tk_emit_2hash      ; C=0 -> matched programming word; (tk_h1, tk_h2) loaded!
+
 _tk_emit_unk:
-    ; 4. Unknown non-stopword -> emit TOK_UNK (3) for instant OOD refusal!
+    ; 5. Unknown non-stopword -> emit TOK_UNK (3) for instant OOD refusal!
     ldy prompt_len
     lda #TOK_UNK
     sta PROMPT_LO,y
@@ -166,57 +171,13 @@ _tk_done:
 ; _compute_hashes: Exact 16-bit h1 (seed=$1505, <<5) & h2 (seed=$9E37, <<3)
 ; ----------------------------------------------------------------------------
 _compute_hashes:
-    lda #$05
-    sta tk_h1_lo
-    lda #$15
-    sta tk_h1_hi
-    lda #$37
-    sta tk_h2_lo
-    lda #$9e
-    sta tk_h2_hi
-
+    jsr tk_hash_init
     ldx zp_word_start
     lda zp_word_len
     sta zp_tmp3
 _ch_loop:
-    ; h1 = ((h1 << 5) + h1) ^ byte
-    lda tk_h1_lo
-    sta zp_tmp0
-    lda tk_h1_hi
-    sta zp_tmp1
-    ldy #5
--   asl zp_tmp0
-    rol zp_tmp1
-    dey
-    bne -
-    clc
-    lda zp_tmp0
-    adc tk_h1_lo
-    eor INPUT_BUF,x
-    sta tk_h1_lo
-    lda zp_tmp1
-    adc tk_h1_hi
-    sta tk_h1_hi
-
-    ; h2 = ((h2 << 3) + h2) ^ byte
-    lda tk_h2_lo
-    sta zp_tmp0
-    lda tk_h2_hi
-    sta zp_tmp1
-    ldy #3
--   asl zp_tmp0
-    rol zp_tmp1
-    dey
-    bne -
-    clc
-    lda zp_tmp0
-    adc tk_h2_lo
-    eor INPUT_BUF,x
-    sta tk_h2_lo
-    lda zp_tmp1
-    adc tk_h2_hi
-    sta tk_h2_hi
-
+    lda INPUT_BUF,x
+    jsr tk_hash_byte
     inx
     dec zp_tmp3
     bne _ch_loop
@@ -341,4 +302,63 @@ _sw_skip:
     jmp _sw_entry
 _sw_fail:
     sec
+    rts
+
+; ----------------------------------------------------------------------------
+; Global 16-bit hash helpers shared with tk_fuzzy.asm (placed after local scope)
+; ----------------------------------------------------------------------------
+tk_hash_init:
+    lda #$05
+    sta tk_h1_lo
+    lda #$15
+    sta tk_h1_hi
+    lda #$37
+    sta tk_h2_lo
+    lda #$9e
+    sta tk_h2_hi
+    rts
+
+; Feed byte A into (tk_h1, tk_h2); preserves X!
+tk_hash_byte:
+    pha
+    lda tk_h1_lo
+    sta zp_tmp0
+    lda tk_h1_hi
+    sta zp_tmp1
+    ldy #5
+-   asl zp_tmp0
+    rol zp_tmp1
+    dey
+    bne -
+    clc
+    lda zp_tmp0
+    adc tk_h1_lo
+    sta tk_h1_lo
+    lda zp_tmp1
+    adc tk_h1_hi
+    sta tk_h1_hi
+    pla
+    pha
+    eor tk_h1_lo
+    sta tk_h1_lo
+
+    lda tk_h2_lo
+    sta zp_tmp0
+    lda tk_h2_hi
+    sta zp_tmp1
+    ldy #3
+-   asl zp_tmp0
+    rol zp_tmp1
+    dey
+    bne -
+    clc
+    lda zp_tmp0
+    adc tk_h2_lo
+    sta tk_h2_lo
+    lda zp_tmp1
+    adc tk_h2_hi
+    sta tk_h2_hi
+    pla
+    eor tk_h2_lo
+    sta tk_h2_lo
     rts

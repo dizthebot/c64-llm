@@ -933,7 +933,7 @@ _v1_do_arp:
     sta $d401
 _arp_skip:
 
-    ; 32-Step Sequencer across all 4 Distinct C64 Compositions (128 steps total!)
+    ; 64-Step Sequencer across all 4 Full A-B-C-D C64 Compositions (256 steps total!)
     lda sid_tick_cnt
     beq +
     jmp _step_dec
@@ -946,7 +946,8 @@ _arp_skip:
     asl
     asl
     asl
-    asl                     ; song * 32
+    asl
+    asl                     ; song * 64 (0, 64, 128, 192 -> fits in 8-bit X!)
     clc
     adc sid_step
     tax
@@ -1079,11 +1080,11 @@ _trig_snare:
 _step_adv:
     inc sid_step
     lda sid_step
-    and #$1f                ; 32 steps per full A+B song cycle!
+    and #$3f                ; 64 steps per full A+B+C+D song cycle!
     sta sid_step
     bne _irq_done
 
-    ; Completed 32-step cycle -> play 2 full cycles, then rest peacefully & rotate song!
+    ; Completed 64-step cycle -> play 2 full cycles, then rest peacefully & rotate song!
     inc sid_loop_cnt
     lda sid_loop_cnt
     cmp #2
@@ -1112,6 +1113,7 @@ _step_dec:
     asl
     asl
     asl
+    asl                     ; song * 64!
     clc
     adc sid_step
     tax
@@ -1224,16 +1226,20 @@ NOTE_HI:
     .byte $22, $24, $26, $28, $2b, $2d, $30, $33, $36, $39, $3d, $40
     .byte $44
 
-; Classic C64 3-Note Arpeggio Chords for Song 0 ("1982 Groove" — exact original!)
+; Classic C64 3-Note Arpeggio Chords for Song 0 ("1982 Groove" — 12 chords for full A-B-C-D!)
 CHORD_NOTES:
-    .byte 24, 27, 31        ; 0: Cm   (C4, Eb4, G4)
-    .byte 27, 31, 34        ; 1: Eb   (Eb4, G4, Bb4)
-    .byte 32, 36, 41        ; 2: Ab   (Ab4, C5, F5)
-    .byte 31, 38, 43        ; 3: G5   (G4, D5, G5)
-    .byte 29, 32, 36        ; 4: Fm   (F4, Ab4, C5)
-    .byte 24, 31, 36        ; 5: Cm5  (C4, G4, C5)
-    .byte 31, 36, 38        ; 6: Gsus (G4, C5, D5)
-    .byte 34, 38, 41        ; 7: Bb   (Bb4, D5, F5)
+    .byte 24, 27, 31        ;  0: Cm   (C4, Eb4, G4)
+    .byte 27, 31, 34        ;  1: Eb   (Eb4, G4, Bb4)
+    .byte 32, 36, 41        ;  2: Ab   (Ab4, C5, F5)
+    .byte 31, 38, 43        ;  3: G5   (G4, D5, G5)
+    .byte 29, 32, 36        ;  4: Fm   (F4, Ab4, C5)
+    .byte 24, 31, 36        ;  5: Cm5  (C4, G4, C5)
+    .byte 31, 36, 38        ;  6: Gsus (G4, C5, D5)
+    .byte 34, 38, 41        ;  7: Bb   (Bb4, D5, F5)
+    .byte 27, 31, 36        ;  8: Cm7  (Eb4, G4, C5)
+    .byte 29, 36, 39        ;  9: Fm7  (F4, C5, Eb5)
+    .byte 32, 39, 44        ; 10: Ab5  (Ab4, Eb5, Ab5)
+    .byte 31, 35, 41        ; 11: G7   (G4, B4, F5)
 
 ; Per-Song Distinct SID Patches (4 Classic Hubbard/Galway/Tel Style Compositions!)
 ;   Song 0: "1982 Groove"   — Classic Cm 3-note PWM Arp + Resonant LP Saw Bass + Electro Drums
@@ -1263,61 +1269,6 @@ KICK_FREQ_HI:   .byte $1c, $0b, $06, $03, $01
 ; Rob Hubbard Simmons Snare Sweeping Noise Pitch Table (crack -> sizzle!)
 SNARE_FREQ_HI:  .byte $0d, $62, $4c, $38, $2a, $20
 
-; 4 Distinct 32-Step Voice 1 Tracks ($FE = hold/tie, $FF = rest!)
-SONG_V1_DATA:
-    ; Song 0: "1982 Groove" (exact original 16-step chord arpeggio x 2!)
-    .byte 0, $ff, 5, 0,   1, $ff, 7, $ff,   2, $ff, 4, 2,   6, $ff, 3, $ff
-    .byte 0, $ff, 5, 0,   1, $ff, 7, $ff,   2, $ff, 4, 2,   6, $ff, 3, $ff
-    ; Song 1: "Neon Hero" (heroic 1986 C64 Am -> F -> C -> G -> Dm -> E7 lead melody!)
-    .byte 33, $fe, 36, $fe, 40, $fe, 38, 36
-    .byte 33, $fe, 36, $fe, 41, $fe, 40, 38
-    .byte 40, $fe, 36, $fe, 31, $fe, 35, 38
-    .byte 36, 35,  33, $fe, 32, $fe, 35, 40
-    ; Song 2: "Midnight Bell" (hypnotic slow Dm -> Bb -> C -> A7 space bell chimes!)
-    .byte 38, $fe, 33, $fe, 41, $fe, 40, $fe
-    .byte 38, $fe, $fe, $ff, 36, $fe, 34, $fe
-    .byte 36, $fe, 31, $fe, 40, $fe, 38, $fe
-    .byte 37, $fe, $fe, $fe, 33, $fe, $ff, $ff
-    ; Song 3: "Bit Funk 64" (upbeat staccato Em -> G -> A -> B7 synth-funk riff!)
-    .byte 28, 31, $ff, 35, $ff, 33, 31, 28
-    .byte 31, 35, $ff, 38, $ff, 35, 33, 31
-    .byte 33, 36, $ff, 40, $ff, 38, 36, 33
-    .byte 35, $ff, 39, $ff, 42, $ff, 39, 35
-
-; 4 Distinct 32-Step Voice 2 Bass / Pad Tracks ($FE = hold/tie, $FF = rest!)
-SONG_V2_DATA:
-    ; Song 0: "1982 Groove" (exact original driving Cm/Eb/Bb/Ab/Fm/G octave bass x 2!)
-    .byte 0, 12, 0, 12,   3, 15, 10, 22,    8, 20, 5, 17,   7, 19, 7, 19
-    .byte 0, 12, 0, 12,   3, 15, 10, 22,    8, 20, 5, 17,   7, 19, 7, 19
-    ; Song 1: "Neon Hero" (driving Am / F / C / G / Dm / E7 pulse bass!)
-    .byte 9, 9, 21, 9,    9, 9, 21, 19
-    .byte 5, 5, 17, 5,    5, 5, 17, 14
-    .byte 0, 0, 12, 0,    7, 7, 19, 7
-    .byte 2, 14, 2, $ff,  4, 16, 4, 16
-    ; Song 2: "Midnight Bell" (slow breathing warm filtered pulse pad bass!)
-    .byte 2, $fe, $fe, $fe,  9, $fe, $fe, $fe
-    .byte 10, $fe, $fe, $fe, 5, $fe, $fe, $fe
-    .byte 0, $fe, $fe, $fe,  7, $fe, $fe, $fe
-    .byte 9, $fe, $fe, $fe,  4, $fe, $fe, $fe
-    ; Song 3: "Bit Funk 64" (syncopated bouncy Em / G / A / B7 funk saw bass!)
-    .byte 4, $ff, 16, $ff, $ff, 4, 7, $ff
-    .byte 7, $ff, 19, $ff, $ff, 7, 2, $ff
-    .byte 9, $ff, 21, $ff, $ff, 9, 4, $ff
-    .byte 11, $ff, 6, $ff, 11, $ff, 15, $ff
-
-; 4 Tailored 32-Step Voice 3 Drum Grooves (0=none, 1=Kick, 2=Snare, 3=Hi-Hat!)
-SONG_DRUM_DATA:
-    ; Song 0: "1982 Groove" — Classic C64 electro-pop driving beat!
-    .byte 1, 3, 2, 3,  1, 3, 2, 3,   1, 3, 2, 3,  1, 1, 2, 3
-    .byte 1, 3, 2, 3,  1, 3, 2, 3,   1, 3, 2, 3,  1, 2, 2, 3
-    ; Song 1: "Neon Hero" — Driving 1986 C64 action/rock beat!
-    .byte 1, 3, 1, 3,  2, 3, 1, 3,   1, 3, 1, 3,  2, 3, 3, 2
-    .byte 1, 3, 1, 3,  2, 3, 1, 3,   1, 1, 2, 3,  1, 2, 1, 2
-    ; Song 2: "Midnight Bell" — Subtle spacious ambient shimmer + soft deep pulse!
-    .byte 1, 0, 3, 0,  0, 0, 3, 0,   1, 0, 3, 0,  0, 0, 3, 0
-    .byte 1, 0, 3, 0,  0, 0, 3, 0,   1, 0, 3, 0,  0, 0, 0, 0
-    ; Song 3: "Bit Funk 64" — Upbeat syncopated cracktro funk drums!
-    .byte 1, 3, 0, 1,  2, 0, 3, 1,   1, 3, 0, 1,  2, 3, 1, 3
-    .byte 1, 3, 0, 1,  2, 0, 3, 1,   1, 3, 2, 1,  2, 2, 1, 3
+; (4 x 64-Step SONG_V1_DATA / SONG_V2_DATA / SONG_DRUM_DATA live at $B700-$B9FF via sid_songs.inc!)
 
     .include "demo_scroller_data.inc"
