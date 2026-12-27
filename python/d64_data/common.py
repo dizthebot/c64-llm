@@ -321,8 +321,7 @@ FUZZY_PROG_WORDS: Tuple[str, ...] = (
 )
 
 
-def fuzzy_match_prog_word(word: str) -> str | None:
-    """Exact mirror of 6502 tk_fuzzy_match: 1-edit match on len>=5 pure-alpha words."""
+def _fuzzy_scan_exact(word: str) -> str | None:
     L = len(word)
     if L < 5 or not word.isalpha():
         return None
@@ -365,6 +364,16 @@ def fuzzy_match_prog_word(word: str) -> str | None:
                         break
             if skips <= 1:
                 return d
+    return None
+
+
+def fuzzy_match_prog_word(word: str) -> str | None:
+    """Exact mirror of 6502 tk_fuzzy_match: 1-edit match (+ trailing-'s' plural typo retry)."""
+    hit = _fuzzy_scan_exact(word)
+    if hit is not None:
+        return hit
+    if len(word) >= 6 and word.endswith("s"):
+        return _fuzzy_scan_exact(word[:-1])
     return None
 
 

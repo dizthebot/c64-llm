@@ -1122,6 +1122,7 @@ ITEMS: List[QAItem] = [
         ch=14,
         name="hw_user_port_overview",
         prompts=[
+            "pinout",
             "user port overview",
             "24 pin user port edge connector",
             "what is the c64 user port for",

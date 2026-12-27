@@ -295,6 +295,73 @@ SHORT_CASUAL_QC: List[Tuple[str, List[str]]] = [
     ("how to play a song", ["54296", "54276", "$1000", "$1003"]),
 ]
 
+# Core single-concept C64 lookups (strict regression guard for 1-word / 'what is X' queries!)
+CORE_CONCEPT_QC: List[Tuple[str, List[str]]] = [
+    ("c64", ["1982", "6510", "64 kb"]),
+    ("cpu", ["6510", "6502"]),
+    ("6510", ["6510"]),
+    ("registers", ["a, x, y"]),
+    ("flags", ["n, v, b", "sr"]),
+    ("stack", ["$0100", "$01ff"]),
+    ("zero page", ["$0000", "$00ff", "zero page"]),
+    ("interrupts", ["3 interrupt", "irq"]),
+    ("nmi", ["nmi", "$fffa"]),
+    ("vic", ["vicii", "$d000"]),
+    ("vic-ii", ["vicii", "$d000"]),
+    ("colors", ["16 color"]),
+    ("screen", ["$0400", "1024"]),
+    ("charset", ["character rom", "$d000", "charset"]),
+    ("bitmap", ["320x200", "bitmap"]),
+    ("badline", ["badline"]),
+    ("raster", ["raster"]),
+    ("scroll", ["scroll"]),
+    ("sprites", ["8 hardware sprite", "8 sprite"]),
+    ("mobs", ["8 hardware sprite", "mob"]),
+    ("collision", ["collision"]),
+    ("multiplexing", ["multiplex"]),
+    ("sid", ["6581", "$d400"]),
+    ("6581", ["6581"]),
+    ("8580", ["8580"]),
+    ("adsr", ["adsr"]),
+    ("filter", ["filter"]),
+    ("voices", ["3 voice", "$d400"]),
+    ("sound", ["sid", "$d400", "54296"]),
+    ("pwm", ["pwm"]),
+    ("basic", ["basic v2", "$a000"]),
+    ("print", ["print"]),
+    ("for", ["for ", "next"]),
+    ("poke", ["poke"]),
+    ("peek", ["peek"]),
+    ("goto", ["goto"]),
+    ("gosub", ["gosub"]),
+    ("dim", ["dim "]),
+    ("rnd", ["rnd"]),
+    ("mid$", ["mid$"]),
+    ("chr$", ["chr$"]),
+    ("fre", ["fre("]),
+    ("kernal", ["kernal", "$e000"]),
+    ("chrout", ["chrout", "$ffd2"]),
+    ("getin", ["getin", "$ffe4"]),
+    ("load", ["load"]),
+    ("save", ["save"]),
+    ("cia", ["6526", "$dc00"]),
+    ("timers", ["timer"]),
+    ("joystick", ["joystick", "$dc00"]),
+    ("1541", ["1541", "170 kb"]),
+    ("bam", ["bam", "track 18"]),
+    ("gcr", ["gcr"]),
+    ("datasette", ["1530", "datasette"]),
+    ("fastloader", ["fastloader"]),
+    ("memory", ["64 kb", "64kb"]),
+    ("ram", ["64 kb", "64kb"]),
+    ("rom", ["20 kb", "rom"]),
+    ("banking", ["$0001", "loram"]),
+    ("user port", ["user port", "24-pin"]),
+    ("serial", ["iec", "serial"]),
+    ("psu", ["5v", "9vac"]),
+    ("pinout", ["pin", "user port"]),
+]
+
 OOD_QC: List[str] = [
     "where is london",
     "what is the capital of france",
@@ -412,6 +479,9 @@ def main() -> None:
         ("what is sid fliter", ["filter", "$d415", "$d417"]),
         ("how to clear the screne", ["147", "chr$", "clear"]),
         ("what are 6510 regitser", ["6510", "a", "x", "y"]),
+        ("what are 6510 regiters", ["6510", "a", "x", "y"]),
+        ("how many sprtes", ["8 hardware sprite", "8 sprite"]),
+        ("how many interupts", ["3 interrupt"]),
         ("what is a raster interupt", ["raster", "$d012", "irq"]),
         ("how to list disk directry", ["load", "$", ",8", "list"]),
         ("tell me about prnit", ["print"]),
@@ -452,6 +522,25 @@ def main() -> None:
             else:
                 print(f"  MISS: {q!r:34s} -> [E{ch:02d}:{by_ch[ch][sub].name}] {ans[:62]}")
     print(f"  Short Casual Score: {sc_ok}/{len(SHORT_CASUAL_QC)} ({100*sc_ok/len(SHORT_CASUAL_QC):.1f}%)")
+
+    # 6. Core Single-Concept C64 Lookups (63 core nouns)
+    cc_ok = 0
+    print("\n" + "=" * 76)
+    print(f"6. CORE SINGLE-CONCEPT LOOKUPS QC ({len(CORE_CONCEPT_QC)} concepts)")
+    print("=" * 76)
+    for q, exp in CORE_CONCEPT_QC:
+        tids = encode_prompt_2hash(q, bf)
+        ch, t1, mg = run_router_with_gate(router, tids)
+        if ch == REFUSAL_CLASS:
+            print(f"  MISS: {q!r:20s} -> REFUSE(t1={t1},mg={mg})")
+        else:
+            sub, _ = run_int4_net(sub_encs[ch], tids, bucket_mask=0x1FF)
+            ans = by_ch[ch][sub].answer
+            if any(s in ans.lower() for s in exp):
+                cc_ok += 1
+            else:
+                print(f"  MISS: {q!r:20s} -> [E{ch:02d}:{by_ch[ch][sub].name}] {ans[:62]}")
+    print(f"  Core Concept Score: {cc_ok}/{len(CORE_CONCEPT_QC)} ({100*cc_ok/len(CORE_CONCEPT_QC):.1f}%)")
 
 
 if __name__ == "__main__":

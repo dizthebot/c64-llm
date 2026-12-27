@@ -1641,6 +1641,7 @@ ITEMS: List[QAItem] = [
         ch=11,
         name="D1541_GCR",
         prompts=[
+            "gcr",
             "gcr 4 to 5 encoding 1541",
             "what is gcr on 1541",
             "group coded recording commodore",
@@ -1654,6 +1655,7 @@ ITEMS: List[QAItem] = [
         ch=11,
         name="D1541_BAM",
         prompts=[
+            "bam",
             "track 18 sector 0 bam",
             "what is the bam on 1541",
             "block availability map 1541",
@@ -2008,6 +2010,7 @@ ITEMS: List[QAItem] = [
         ch=11,
         name="D1541_FASTLOADER",
         prompts=[
+            "fastloader",
             "1541 irq fastloader how it works",
             "software disk fastloader c64",
             "2-bit serial protocol fastloader",

@@ -274,6 +274,10 @@ def expand_samples_2hash(items: List[QAItem], bf: bytes, label_fn) -> List[Tuple
     from collections import Counter
     out = []
     word_lbls: Dict[str, Counter] = {}
+    SKIP_SINGLE = {
+        "many", "much", "where", "when", "why", "who", "big", "between",
+        "difference", "count", "number", "total", "maximum", "located", "stored",
+    }
     for idx, it in enumerate(items):
         lbl = label_fn(idx, it)
         for p in it.prompts:
@@ -281,6 +285,10 @@ def expand_samples_2hash(items: List[QAItem], bf: bytes, label_fn) -> List[Tuple
             pids = encode_prompt_2hash(p, bf)
             out.append((pids, lbl, True))
             out.append((pids, lbl, False))   # 2x weight on exact training prompts!
+            if len(words) == 1 and words[0] not in SKIP_SINGLE:
+                # Extra weight on explicit 1-word canonical lookups (print, c64, ram, registers, bam, gcr...)
+                out.append((pids, lbl, False))
+                out.append((pids, lbl, False))
             for w in words:
                 word_lbls.setdefault(w, Counter())[lbl] += 1
             if len(words) >= 3:
@@ -306,7 +314,7 @@ def expand_samples_2hash(items: List[QAItem], bf: bytes, label_fn) -> List[Tuple
                     break
     # Auto-add single-word (k=1) samples ONLY for 100% unambiguous single-class words!
     for w, cnt in word_lbls.items():
-        if len(w) < 3 or len(cnt) != 1:
+        if len(w) < 3 or len(cnt) != 1 or w in SKIP_SINGLE:
             continue
         top_lbl = next(iter(cnt))
         out.append((encode_prompt_2hash(w, bf), top_lbl, False))

@@ -20,7 +20,7 @@ ITEMS: List[QAItem] = [
     QAItem(
         4, "VIC_OVERVIEW",
         [
-            "what is vic-ii", "what is vic", "vic-ii overview", "c64 video chip",
+            "colors", "what is vic-ii", "what is vic", "vic-ii overview", "c64 video chip",
             "what graphics chip does c64 use", "how many colors does c64 have",
             "c64 16 colors", "what is 6567 6569", "vic-ii specs",
         ],
@@ -93,7 +93,7 @@ ITEMS: List[QAItem] = [
     QAItem(
         4, "VIC_SCREEN_RAM",
         [
-            "where is screen ram", "what is $0400", "poke 1024", "screen memory address",
+            "screen", "where is screen ram", "what is $0400", "poke 1024", "screen memory address",
             "how big is screen ram", "c64 screen matrix",
         ],
         "Screen RAM is at $0400 (1024) by default, 1000 bytes for 40x25 text or bitmap cell colors.",
@@ -133,7 +133,7 @@ ITEMS: List[QAItem] = [
     QAItem(
         4, "VIC_HIRES_BITMAP",
         [
-            "320x200 hires bitmap", "enable hires bitmap mode", "$d011 bit 5",
+            "bitmap", "320x200 hires bitmap", "enable hires bitmap mode", "$d011 bit 5",
             "how does c64 bitmap mode work", "hires bitmap colors",
         ],
         "HiRes bitmap ($D011 bit 5) is 320x200 (8000 bytes), 2 colors per 8x8 cell from Screen RAM nybbles.",
@@ -345,7 +345,7 @@ ITEMS: List[QAItem] = [
     QAItem(
         5, "SPR_OVERVIEW",
         [
-            "how many sprites", "how many sprites c64", "what are hardware sprites",
+            "sprites", "how many sprites", "how many sprites c64", "what are hardware sprites",
             "what are mobs c64", "c64 sprite overview", "8 hardware sprites",
         ],
         "VICII draws 8 hardware sprites (MOBs 0 to 7) over text or bitmap with X/Y, color, and collision.",
@@ -671,7 +671,7 @@ ITEMS: List[QAItem] = [
     QAItem(
         6, "SID_OVERVIEW",
         [
-            "sid", "$d400", "what is sid", "what is 6581", "how many channels sid",
+            "sid", "sound", "voices", "$d400", "what is sid", "what is 6581", "how many channels sid",
             "how many voices sid", "sid sound chip overview", "what is $d400 54272",
         ],
         "6581 SID by Bob Yannes at $D400 (54272) has 3 voices, 4 waves, ADSR, and analog filter.",
@@ -679,7 +679,7 @@ ITEMS: List[QAItem] = [
     QAItem(
         6, "SID_6581_VS_8580",
         [
-            "6581 vs 8580", "difference between 6581 and 8580", "c64c sid 8580",
+            "8580", "6581 vs 8580", "difference between 6581 and 8580", "c64c sid 8580",
             "which sid sounds better", "8580 digi bug fix",
         ],
         "6581 (12V) has gritty filter and $D418 digis; 8580 (9V) has clean filter, 2-wave mix, low digis.",

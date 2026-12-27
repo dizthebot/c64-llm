@@ -15,6 +15,29 @@ fm_rem:   .byte 0           ; remaining chars to compare
 fm_first: .byte 0           ; first mismatch index (for adjacent swap check)
 
 tk_fuzzy_match:
+    jsr _tk_fuzzy_scan
+    bcc _fm_ret_ok
+    ; Also retry after stripping trailing 's' ($13) when len >= 6 (e.g. regiters -> register!)
+    lda zp_word_len
+    cmp #6
+    bcc _fm_ret_miss
+    clc
+    adc zp_word_start
+    tax
+    dex
+    lda INPUT_BUF,x
+    cmp #$13                ; 's' in C64 mixed-case screen codes
+    bne _fm_ret_miss
+    dec zp_word_len
+    jsr _tk_fuzzy_scan
+    bcc _fm_ret_ok
+    inc zp_word_len         ; restore original word length if still unknown
+_fm_ret_miss:
+    sec
+_fm_ret_ok:
+    rts
+
+_tk_fuzzy_scan:
     ; 1. Require len >= 5 and ALL chars in 'a'..'z' ($01..$1A)
     lda zp_word_len
     cmp #5

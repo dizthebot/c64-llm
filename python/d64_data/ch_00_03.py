@@ -20,6 +20,7 @@ ITEMS: List[QAItem] = [
         ch=0,
         name="c64_overview",
         prompts=[
+            "c64",
             "what is the c64",
             "commodore 64 specs",
             "c64 hardware overview",
@@ -138,6 +139,8 @@ ITEMS: List[QAItem] = [
         ch=0,
         name="ram_64kb",
         prompts=[
+            "ram",
+            "memory",
             "how much ram does c64 have",
             "how much memory does c64 have",
             "how much memory",
@@ -189,6 +192,7 @@ ITEMS: List[QAItem] = [
         ch=0,
         name="char_rom",
         prompts=[
+            "charset",
             "what is character rom",
             "c64 char rom address",
             "where is char memory",
@@ -492,6 +496,7 @@ ITEMS: List[QAItem] = [
         ch=0,
         name="serial_iec_bus",
         prompts=[
+            "serial",
             "what is iec serial bus",
             "c64 serial port devices",
             "commodore iec bus",
@@ -521,6 +526,7 @@ ITEMS: List[QAItem] = [
         name="mos_6510_specs",
         prompts=[
             "6510",
+            "cpu",
             "c64 cpu",
             "what is 6510",
             "what cpu does c64 have",
@@ -529,19 +535,21 @@ ITEMS: List[QAItem] = [
             "6510 vs 6502 difference",
             "c64 processor specs",
             "mos 6510 overview",
+            "registers",
+            "what are registers",
             "what are 6510 registers",
             "6510 registers",
         ],
-        answer="MOS 6510 is a 1 MHz 8-bit 6502 CPU with 64 KB addressing and an IO port at $0000-$0001.",
+        answer="MOS 6510 is a 1 MHz 8-bit 6502 CPU with registers A, X, Y, SP, PC, SR and IO port at $0000-$0001.",
     ),
     QAItem(
         ch=1,
         name="reg_a",
         prompts=[
             "what is accumulator a",
-            "6510 a register",
-            "cpu register a",
-            "what does register a do",
+            "6510 accumulator a",
+            "cpu accumulator register",
+            "what does accumulator do",
             "6510 accumulator role",
         ],
         answer="A is the 8-bit accumulator register for math, logic, shifts, loads, and stores.",
@@ -850,6 +858,7 @@ ITEMS: List[QAItem] = [
         ch=1,
         name="zero_page_mem",
         prompts=[
+            "zero page",
             "what is zero page",
             "zero page $0000 $00ff",
             "6510 zero page speed usage",
