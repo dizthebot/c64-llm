@@ -307,6 +307,12 @@ ui_draw_header:
     sta COLOR_RAM + 5*40 + 1,x
     dex
     bpl -
+    ; Highlight "v<APP_VERSION>" (cols 22..22+len) in subtle Light Gray
+    ldx #len(APP_VERSION)
+-   lda #COL_LGRAY
+    sta COLOR_RAM + 5*40 + 22,x
+    dex
+    bpl -
 
     ; Highlight "TOPIC:" (Row 6 cols 4..9) in Bright Cyan & update 11-char chapter (cols 11..21)
     ldx #5
@@ -1138,7 +1144,12 @@ STR_M_L3:
     .text " Trained on 33 topics, 8 chapters "
     .endif
 
-STR_STATUS_R2: .text " C64 PROGRAMMER'S LLM        [........] "
+    .cerror len(APP_VERSION) > 5, "APP_VERSION max 5 chars (e.g. 1.0.0)!"
+STR_STATUS_R2:
+    .text " C64 PROGRAMMER'S LLM v", APP_VERSION
+    .fill 6 - len(APP_VERSION), $20
+    .text "[........] "
+    .cerror * - STR_STATUS_R2 != 40, "STR_STATUS_R2 must be 40 chars!"
 STR_TOPIC_TAG: .text "[ TOPIC:             ]"
 STR_READY:     .text " ASK A QUESTION (OR F3 FOR TOPICS):     "
 STR_THINKING:  .text " THINKING... 2s  [........]  (TOK 0/2)  "

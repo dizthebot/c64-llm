@@ -13,6 +13,9 @@
 
 IS_REU_BUILD = 0
 IS_D64_BUILD = 1
+.weak
+APP_VERSION = "1.0.0"
+.endweak
 
     .include "main_prg_core.asm"
     .include "sid_music.asm"
