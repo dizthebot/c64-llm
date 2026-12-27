@@ -386,11 +386,16 @@ ui_show_welcome:
     lda #1
     sta intro_shown
 
-    ; Draw welcome lines centered inside Terminal (Rows 9..16, cols 3..36 = 34 chars!)
+    ; Draw welcome lines centered inside Terminal (Rows 8..17, cols 3..36 = 34 chars!)
     ldx #33
--   lda STR_M_L2,x
-    sta SCREEN_RAM + 9*40 + 3,x
+-   lda STR_M_L1,x
+    sta SCREEN_RAM + 8*40 + 3,x
     lda #COL_CYAN
+    sta COLOR_RAM + 8*40 + 3,x
+
+    lda STR_M_L2,x
+    sta SCREEN_RAM + 9*40 + 3,x
+    lda #COL_WHITE
     sta COLOR_RAM + 9*40 + 3,x
 
     lda STR_M_L3,x
@@ -400,23 +405,23 @@ ui_show_welcome:
 
     lda STR_M_L4,x
     sta SCREEN_RAM + 11*40 + 3,x
-    lda #COL_WHITE
+    lda #COL_LGRAY
     sta COLOR_RAM + 11*40 + 3,x
 
     lda STR_M_K1,x
-    sta SCREEN_RAM + 14*40 + 3,x
-    lda #COL_LGRAY
-    sta COLOR_RAM + 14*40 + 3,x
-
-    lda STR_M_KT,x
     sta SCREEN_RAM + 15*40 + 3,x
     lda #COL_LGRAY
     sta COLOR_RAM + 15*40 + 3,x
 
-    lda STR_M_K3,x
+    lda STR_M_KT,x
     sta SCREEN_RAM + 16*40 + 3,x
     lda #COL_LGRAY
     sta COLOR_RAM + 16*40 + 3,x
+
+    lda STR_M_K3,x
+    sta SCREEN_RAM + 17*40 + 3,x
+    lda #COL_LGRAY
+    sta COLOR_RAM + 17*40 + 3,x
     dex
     bpl -
 
@@ -432,9 +437,9 @@ ui_show_welcome:
     ; Highlight "F1 SID", "F3 TOPICS", "F7 RAND ?" key labels in Bright Cyan!
     ldx #8
 -   lda #COL_CYAN
-    sta COLOR_RAM + 14*40 + 4,x
     sta COLOR_RAM + 15*40 + 4,x
     sta COLOR_RAM + 16*40 + 4,x
+    sta COLOR_RAM + 17*40 + 4,x
     dex
     bpl -
     rts
@@ -1128,20 +1133,26 @@ ROW_HI:
     .edef "_", $64
 
     .if IS_D64_BUILD == 1
+STR_M_L1:
+    .text " 16-Expert MoE / 640 C64 Topics   "
 STR_M_L2:
-    .text " 16 Experts / 640 Topics (1541)   "
+    .text " Experts loaded from 2-sided 1541 "
 STR_M_L3:
-    .text " Double-sided 1982 PRG & Manual   "
+    .text " Based on 1982 PRG & User's Guide "
     .elsif IS_REU_BUILD == 1
-STR_M_L2:
+STR_M_L1:
     .text "  16MB REU 8-Expert Neural MoE    "
-STR_M_L3:
-    .text " Trained on 73 topics, 8 chapters "
-    .else
 STR_M_L2:
-    .text " 42K 1.58-Bit Neural LLM on 64KB  "
+    .text " Trained on 73 topics, 8 chapters "
 STR_M_L3:
+    .text " Based on 1982 PRG & User's Guide "
+    .else
+STR_M_L1:
+    .text " 42K 1.58-Bit Neural LLM on 64KB  "
+STR_M_L2:
     .text " Trained on 33 topics, 8 chapters "
+STR_M_L3:
+    .text " Based on 1982 PRG & User's Guide "
     .endif
 
     .cerror len(APP_VERSION) > 5, "APP_VERSION max 5 chars (e.g. 1.0.0)!"
