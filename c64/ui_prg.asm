@@ -24,9 +24,9 @@ COLOR_RAM     = $d800
 CHAR_RAM      = $3800       ; $3800-$3BFF = mixed-case Char ROM ($00-$7F)
 EQ_TILES      = $3c00       ; $3C00-$3C3F = custom 8-height equalizer bars ($80-$87)
 GFX_TILES_RAM = $3c40       ; $3C40-$3FAF = 110 multicolor GFX scroller tiles ($88-$F5)
-TEMP_TILES    = $3fb0       ; $3FB0-$3FEF = 4 HOT flame ($F6-$F9) + 4 COLD ice ($FA-$FD)
-TILE_FLAME0   = $f6
-TILE_ICE0     = $fa
+TEMP_TILES    = $3fb0       ; $3FB0-$3FBF = custom 8x8 Music Note ON ($F6) & Slashed OFF ($F7)
+TILE_NOTE_ON  = $f6
+TILE_NOTE_OFF = $f7
 TILE_LINE     = $fe         ; $3FF0: crisp horizontal divider bar
 TILE_BLOCK    = $ff         ; $3FF8: solid block (cursor / countdown bar)
 
@@ -143,9 +143,9 @@ _gfx_cp_tile:
 +   dex
     bne _gfx_cp_tile
 
-    ; Copy 8 custom Hi-Res HOT Flame ($F6-$F9) & COLD Ice ($FA-$FD) animation tiles!
-    ldx #63
--   lda TEMP_ANIM_TILES,x
+    ; Copy custom 8x8 Music Note ON ($F6) & Slashed OFF ($F7) tiles!
+    ldx #15
+-   lda NOTE_ICON_TILES,x
     sta TEMP_TILES,x
     dex
     bpl -
@@ -1218,7 +1218,7 @@ STR_M_L3:
 STR_STATUS_R2:
     .text " C64 PROGRAMMER'S LLM v", APP_VERSION
     .fill 6 - len(APP_VERSION), $20
-    .text "[........] "
+    .text "[1......]  "
     .cerror * - STR_STATUS_R2 != 40, "STR_STATUS_R2 must be 40 chars!"
 STR_TOPIC_TAG: .text "[ TOPIC:             ]"
 STR_READY:     .text " ASK A QUESTION (OR F3 FOR TOPICS):     "
@@ -1282,24 +1282,12 @@ STR_REU_ERR2:  .text " RUN: x64sc -reu -reusize 16384     "
     .enc "none"
 
 ; ----------------------------------------------------------------------------
-; 8 Custom Hi-Res 8x8 Animated GFX Tiles:
-;   $F6-$F9 = 4-Frame Burning Flame (HOT: varied sampling)
-;   $FA-$FD = 4-Frame Sparkling Ice Crystal (COLD: exact deterministic)
+; 2 Custom Hi-Res 8x8 Music Note Icons (right of Equalizer on Row 5, col 38):
+;   $F6 (TILE_NOTE_ON)  = Crisp beamed eighth notes (SID music ON)
+;   $F7 (TILE_NOTE_OFF) = Eighth note with bold diagonal slash (SID muted)
 ; ----------------------------------------------------------------------------
-TEMP_ANIM_TILES:
-    ; $F6: Flame frame 0 (classic licking flame)
-    .byte $08, $18, $38, $7c, $7c, $6c, $7c, $38
-    ; $F7: Flame frame 1 (tall peak + rising spark)
-    .byte $10, $34, $3c, $7c, $76, $7e, $7c, $38
-    ; $F8: Flame frame 2 (leaning left + spark right)
-    .byte $24, $30, $70, $7c, $6e, $7e, $7c, $38
-    ; $F9: Flame frame 3 (wide crackling tongue + hot core)
-    .byte $08, $4c, $3c, $7e, $66, $7e, $7c, $38
-    ; $FA: Ice crystal frame 0 (classic 8-point snowflake)
-    .byte $10, $54, $38, $fe, $38, $54, $10, $00
-    ; $FB: Ice crystal frame 1 (shimmering frost diamond)
-    .byte $10, $38, $54, $ee, $54, $38, $10, $00
-    ; $FC: Ice crystal frame 2 (sparkling star crystal)
-    .byte $92, $38, $38, $ee, $38, $38, $92, $00
-    ; $FD: Ice crystal frame 3 (delicate ice lattice)
-    .byte $10, $44, $28, $92, $28, $44, $10, $00
+NOTE_ICON_TILES:
+    ; $F6: Beamed double eighth note (♫)
+    .byte $1f, $1f, $11, $11, $33, $77, $33, $00
+    ; $F7: Slashed eighth note (muted!)
+    .byte $8e, $4a, $28, $10, $08, $74, $72, $01

@@ -59,10 +59,12 @@ sid_install_irq:
     sta spr_bob_p
     lda #7
     sta scroll_x
-    lda #$28
+    lda #$14
     sta sid_flt
     lda #1
     sta sid_flt_dir
+    lda #0
+    sta sid_flt_env
     lda #$05
     sta sid_pwm
     lda #1
@@ -699,12 +701,38 @@ sid_irq_handler:
 
     inc frame_tick
 
-    ; --- C. Live 8-Bar SID Audio / Neural Activity Equalizer on Row 5 (cols 30..37) ---
+    ; --- C. Live Song ID (col 30), 6-Bar Equalizer (cols 31..36) & Music Note Icon (col 38)! ---
 _fx_eq_bar:
     lda frame_tick
     and #$03
     bne _eta_chk
-    ldx #7
+
+    ; Draw Song ID ('1'..'7') in col 30 + Music Note ON/OFF icon in col 38
+    lda sid_song
+    clc
+    adc #$31                ; '1'..'7' screen code!
+    sta SCREEN_RAM + 5*40 + 30
+    lda sid_muted
+    bne _eq_icon_off
+    lda #TILE_NOTE_ON
+    sta SCREEN_RAM + 5*40 + 38
+    lda #COL_CYAN
+    sta COLOR_RAM + 5*40 + 38
+    lda sid_resting
+    bne _eq_id_dim
+    lda #COL_CYAN
+    jmp _eq_id_st
+_eq_icon_off:
+    lda #TILE_NOTE_OFF
+    sta SCREEN_RAM + 5*40 + 38
+    lda #COL_LRED
+    sta COLOR_RAM + 5*40 + 38
+_eq_id_dim:
+    lda #COL_DGRAY
+_eq_id_st:
+    sta COLOR_RAM + 5*40 + 30
+
+    ldx #5
 _eq_lp:
     ; Combine live SID filter/arp + frame_tick (+ boost when eq_thinking != 0!)
     txa
@@ -712,6 +740,7 @@ _eq_lp:
     clc
     adc frame_tick
     eor sid_flt
+    eor sid_flt_env
     and #$07
     tay
     lda eq_thinking
@@ -737,11 +766,11 @@ _eq_neural:
     bcc _eq_draw
     lda #COL_YELLOW
 _eq_draw:
-    sta COLOR_RAM + 5*40 + 30,x
+    sta COLOR_RAM + 5*40 + 31,x
     tya
     clc
     adc #$80                ; custom 8-height vertical bar tiles $80..$87!
-    sta SCREEN_RAM + 5*40 + 30,x
+    sta SCREEN_RAM + 5*40 + 31,x
     dex
     bpl _eq_lp
 
@@ -859,15 +888,27 @@ _drum_snare_end:
     sta sid_drum_type
 _drum_done:
 
-    ; --- H2. Dual-Voice PWM + 6581 Analog Filter Cutoff Sweep ---
+    ; --- H2. Per-Note 6581 Resonant Filter Envelope (Last Ninja / Hubbard Pluck!) ---
+    lda sid_flt_env
+    beq _flt_env_done
+    sec
+    sbc #3                  ; fast analog filter pluck decay (~12 frames -> warm resonant growl!)
+    bcs +
+    lda #0
++   sta sid_flt_env
+_flt_env_done:
+    lda sid_flt
+    clc
+    adc sid_flt_env
+    sta $d416
+
+    ; Dual-Voice PWM Chorus + Slow Analog Filter Base LFO (every 4 frames)
     lda frame_tick
     and #$03
     beq +
     jmp _mod_done
 +
-    ; Voice 1 PWM sweep (rich chorused pulse on Song 0!)
-    lda sid_v1_arp
-    beq _pwm2_upd
+    ; Voice 1 PWM sweep (rich chorused analog pulse!)
     lda sid_pwm_dir
     beq _pwm_dn
     inc sid_pwm
@@ -889,7 +930,7 @@ _pwm_wr:
     sta $d403
 
 _pwm2_upd:
-    ; Voice 2 PWM sweep (gives fat animated analog warmth to Pulse bass & pads!)
+    ; Voice 2 PWM sweep (fat animated analog warmth!)
     lda sid_pwm2_dir
     beq _pwm2_dn
     inc sid_pwm2
@@ -910,67 +951,36 @@ _pwm2_wr:
     lda sid_pwm2
     sta $d40a
 
-    ; Smooth 6581 Low-Pass Filter Cutoff Sweep ($D416)
+    ; Smooth 6581 Low-Pass Filter Base Sweep ($0C..$2E -> rich dark analog floor!)
     lda sid_flt_dir
     beq _flt_dn
     inc sid_flt
     lda sid_flt
-    cmp #$60
-    bcc _flt_wr
+    cmp #$2e
+    bcc _mod_done
     lda #0
     sta sid_flt_dir
-    jmp _flt_wr
+    jmp _mod_done
 _flt_dn:
     dec sid_flt
     lda sid_flt
-    cmp #$18
-    bcs _flt_wr
+    cmp #$0c
+    bcs _mod_done
     lda #1
     sta sid_flt_dir
-_flt_wr:
-    lda sid_flt
-    sta $d416
 _mod_done:
 
-    ; --- H3. Jeroen Tel 1-Frame Waveform Transient + Delayed Singing Vibrato (Voice 1) ---
-    lda sid_v1_arp
-    bne _v1_do_arp
+    ; --- H3. Ben Daglish / Jeroen Tel 1-Frame Saw+Pulse Pluck -> Lush PWM Chord Arp! ---
     inc sid_v1_age
     lda sid_v1_age
     cmp #2
-    bne _v1_chk_vib
-    ; Frame 2 after note trigger: morph from biting attack waveform into pure body waveform!
+    bne _v1_arp_chk
     lda sid_v1_wave
-    ora #$01
+    ora #$01                ; morph biting Saw+Pulse ($61) transient -> pure PWM Pulse ($41)!
     sta $d404
-    jmp _arp_skip
-_v1_chk_vib:
-    lda sid_v1_vib
-    beq _arp_skip
-    lda sid_v1_age
-    cmp #6                  ; Martin Galway delayed onset: dead-center attack, then warm vibrato!
-    bcc _arp_skip
-    inc sid_vib_phase
-    lda sid_vib_phase
-    lsr                     ; smooth ~6 Hz LFO rate!
-    and #$07
-    tax
-    lda VIB_OFF,x
-    bmi _vib_neg
-    clc
-    adc sid_v1_freq_lo
-    sta $d400
-    lda sid_v1_freq_hi
-    adc #0
-    sta $d401
-    jmp _arp_skip
-_vib_neg:
-    clc
-    adc sid_v1_freq_lo
-    sta $d400
-    lda sid_v1_freq_hi
-    sbc #0
-    sta $d401
+_v1_arp_chk:
+    lda sid_v1_arp
+    bne _v1_do_arp
     jmp _arp_skip
 
 _v1_do_arp:
@@ -1020,10 +1030,11 @@ _v1_ld:
     beq _v1_rest
     ldy sid_v1_arp
     beq _v1_melody
-    ; Chord Arpeggio mode (Songs 0 & 5!)
+    ; Chord Arpeggio mode (all 7 tracks: biting Saw+Pulse pluck -> lush PWM chord!)
     sta sid_cur_chord
     lda #0
     sta sid_arp_phase
+    sta sid_v1_age
     lda sid_cur_chord
     asl
     clc
@@ -1073,6 +1084,8 @@ _v2_ld:
     sta $d40b
     ora #$01                ; gate ON!
     sta $d40b
+    lda #$34                ; punch 6581 resonant Low-Pass filter open on every bass pluck!
+    sta sid_flt_env
     jmp _v3_drums
 _v2_rest:
     lda sid_v2_wave
@@ -1113,10 +1126,10 @@ _step_adv_j:
     beq _trig_kick
     cmp #2
     beq _trig_snare
-    ; Trigger 3: Crisp High-Frequency White Noise Hi-Hat!
+    ; Trigger 3: Crisp High-Frequency Metallic Hi-Hat!
     lda #$00
     sta $d40e
-    lda #$a8
+    lda #$d8
     sta $d40f
     lda #$02                ; ultra-snappy decay
     sta $d413
@@ -1228,8 +1241,9 @@ sid_rest_hi:   .byte 0
 sid_cur_chord: .byte $ff
 sid_arp_phase: .byte 0
 sid_arp_div:   .byte 0
-sid_flt:       .byte $28
+sid_flt:        .byte $14
 sid_flt_dir:    .byte 1
+sid_flt_env:    .byte 0
 sid_pwm:        .byte $06
 sid_pwm_dir:    .byte 1
 sid_pwm2:       .byte $06
@@ -1355,14 +1369,14 @@ SONG_TEMPO:     .byte 11, 10, 12,  9,  9, 10, 10
 SONG_V1_ARP:    .byte  1,  1,  1,  1,  1,  1,  1
 SONG_V1_VIB:    .byte  0,  0,  0,  0,  0,  0,  0
 SONG_V1_WAVE:   .byte $40, $40, $40, $40, $40, $40, $40
-SONG_V1_ATK:    .byte $41, $41, $41, $41, $41, $41, $41
+SONG_V1_ATK:    .byte $61, $61, $61, $61, $61, $61, $61
 SONG_V1_PW:     .byte $06, $05, $07, $03, $04, $05, $04
 SONG_V1_AD:     .byte $07, $07, $08, $05, $06, $07, $06
 SONG_V1_SR:     .byte $46, $46, $57, $35, $45, $46, $35
 SONG_V2_WAVE:   .byte $20, $20, $20, $20, $20, $20, $20
 SONG_V2_AD:     .byte $08, $07, $09, $06, $06, $08, $06
 SONG_V2_SR:     .byte $66, $55, $76, $44, $55, $66, $45
-SONG_FILT_RES:  .byte $92, $a2, $b2, $b2, $a2, $92, $b2
+SONG_FILT_RES:  .byte $b2, $c2, $d2, $d2, $c2, $b2, $d2
 
 SONG_V1_LO: .byte <S0_V1, <S1_V1, <S2_V1, <S3_V1, <S4_V1, <S5_V1, <S6_V1
 SONG_V1_HI: .byte >S0_V1, >S1_V1, >S2_V1, >S3_V1, >S4_V1, >S5_V1, >S6_V1
@@ -1374,9 +1388,9 @@ SONG_DR_HI: .byte >S0_DR, >S1_DR, >S2_DR, >S3_DR, >S4_DR, >S5_DR, >S6_DR
 ; Smooth 8-Step Sine Vibrato Offset Table (signed +/-26 Hz units on C4-C5!)
 VIB_OFF:        .byte 0, 16, 26, 16, 0, $f0, $e6, $f0
 
-; Rob Hubbard Simmons Kick Pitch-Drop Envelope (Triangle sub-thump sweep!)
+; Rob Hubbard / Last Ninja Deep Sub-Kick Pitch-Drop Envelope!
 KICK_FREQ_LO:   .byte $00, $80, $40, $00, $80
-KICK_FREQ_HI:   .byte $1c, $0b, $06, $03, $01
+KICK_FREQ_HI:   .byte $0e, $06, $03, $02, $01
 
 ; Rob Hubbard Simmons Snare Sweeping Noise Pitch Table (crack -> sizzle!)
 SNARE_FREQ_HI:  .byte $0d, $62, $4c, $38, $2a, $20
