@@ -1327,26 +1327,26 @@ CHORD_NOTES:
 
 NUM_SONGS = 7
 
-; Per-Song Distinct SID Patches (7 Classic Hubbard/Galway/Tel Style Compositions!)
-;   0: "1982 Groove"   — Cm 3-note PWM Arp + Resonant LP Saw Bass + Electro Drums
-;   1: "Neon Hero"     — Am Saw+Pulse Bite Lead w/ Vibrato + PWM Pulse Bass + Rock
-;   2: "Midnight Bell" — Dm Shimmering Triangle Bells w/ Vibrato + Warm Pad
-;   3: "Bit Funk 64"   — Em Staccato Narrow-Square Funk + Syncopated Bass
-;   4: "Cyber Chase"   — Fm Fast Hubbard Action Saw Lead + Pumping 8th Bass
-;   5: "Starlight Arp" — Gm Soaring Galway Space Arps + Sweeping Resonant Bass
-;   6: "8-Bit Boogie"  — C Major Cheerful Arcade Square Lead + Walking Bass
-SONG_TEMPO:     .byte 11,  9, 15,  7,  7, 10,  8
+; Per-Song Distinct Dark Techno / Hacker / Demoscene SID Patches (7 Tracks!):
+;   0: "Mainframe 1982" — Cm 3-note PWM Electro Arps + Resonant Saw Bass
+;   1: "Acid 6581"      — E Phrygian 128 BPM TB-303 Acid Techno (dual-voice LP!)
+;   2: "Dark Kernel"    — D Phrygian Brooding Cyberpunk Darkwave (dual-voice LP!)
+;   3: "Zero-Day EBM"   — F# Phrygian Gritty Industrial Hacker Sequencer
+;   4: "Cyber Chase"    — Fm Fast Relentless Hubbard Action Techno
+;   5: "Neural Grid"    — Gm Driving Berlin Trance/Techno Arps (dual-voice LP!)
+;   6: "Root Shell"     — C Phrygian 132 BPM Underground Acid Techno (dual-voice LP!)
+SONG_TEMPO:     .byte  9,  7, 10,  7,  7,  8,  7
 SONG_V1_ARP:    .byte  1,  0,  0,  0,  0,  1,  0
-SONG_V1_VIB:    .byte  0,  1,  1,  0,  1,  0,  0
-SONG_V1_WAVE:   .byte $40, $20, $10, $40, $20, $40, $40
-SONG_V1_ATK:    .byte $41, $61, $31, $61, $61, $41, $41
-SONG_V1_PW:     .byte $06, $08, $08, $02, $08, $05, $04
-SONG_V1_AD:     .byte $07, $09, $0b, $04, $06, $08, $05
-SONG_V1_SR:     .byte $46, $98, $49, $24, $86, $56, $44
-SONG_V2_WAVE:   .byte $20, $40, $40, $20, $20, $20, $40
-SONG_V2_AD:     .byte $08, $06, $3a, $05, $05, $08, $05
-SONG_V2_SR:     .byte $66, $54, $a8, $33, $55, $66, $44
-SONG_FILT_RES:  .byte $92, $72, $52, $a2, $82, $92, $62
+SONG_V1_VIB:    .byte  0,  0,  1,  0,  1,  0,  0
+SONG_V1_WAVE:   .byte $40, $20, $20, $40, $20, $40, $40
+SONG_V1_ATK:    .byte $41, $61, $61, $61, $61, $41, $61
+SONG_V1_PW:     .byte $05, $08, $08, $02, $08, $04, $03
+SONG_V1_AD:     .byte $06, $05, $07, $03, $05, $06, $04
+SONG_V1_SR:     .byte $45, $24, $55, $13, $65, $45, $23
+SONG_V2_WAVE:   .byte $20, $20, $20, $20, $20, $20, $20
+SONG_V2_AD:     .byte $07, $04, $08, $04, $05, $06, $04
+SONG_V2_SR:     .byte $55, $23, $66, $23, $44, $55, $23
+SONG_FILT_RES:  .byte $c2, $e3, $d3, $b2, $c3, $d3, $e3
 
 SONG_V1_LO: .byte <S0_V1, <S1_V1, <S2_V1, <S3_V1, <S4_V1, <S5_V1, <S6_V1
 SONG_V1_HI: .byte >S0_V1, >S1_V1, >S2_V1, >S3_V1, >S4_V1, >S5_V1, >S6_V1

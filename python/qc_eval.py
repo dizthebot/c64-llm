@@ -292,6 +292,7 @@ SHORT_CASUAL_QC: List[Tuple[str, List[str]]] = [
     ("text color poke", ["646", "$0286"]),
     ("clear screen basic", ["147", "58692", "$e544"]),
     ("how to make sound", ["54296", "54276"]),
+    ("how to play a song", ["54296", "54276", "$1000", "$1003"]),
 ]
 
 OOD_QC: List[str] = [
