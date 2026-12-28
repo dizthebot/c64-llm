@@ -21,8 +21,8 @@ ITEMS: List[QAItem] = [
         4, "VIC_OVERVIEW",
         [
             "colors", "what is vic-ii", "what is vic", "vic-ii overview", "c64 video chip",
-            "what graphics chip does c64 use", "how many colors does c64 have",
-            "c64 16 colors", "what is 6567 6569", "vic-ii specs",
+            "what graphics chip does c64 use", "which chip draws graphics", "which chip draws sprites",
+            "how many colors does c64 have", "c64 16 colors", "what is 6567 6569", "vic-ii specs",
         ],
         "MOS 6567/6569 VICII at $D000 gives 16 colors, 40x25 text, 320x200 bitmap, and 8 sprites.",
     ),
@@ -673,6 +673,7 @@ ITEMS: List[QAItem] = [
         [
             "sid", "sound", "voices", "$d400", "what is sid", "what is 6581", "how many channels sid",
             "how many voices sid", "sid sound chip overview", "what is $d400 54272",
+            "which chip makes sound", "what audio chip does c64 use",
         ],
         "6581 SID by Bob Yannes at $D400 (54272) has 3 voices, 4 waves, ADSR, and analog filter.",
     ),

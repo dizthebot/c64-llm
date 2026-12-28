@@ -410,6 +410,13 @@ ADVERSARIAL_TEMPLATE_QC: List[Tuple[str, List[str]]] = [
     ("help me make a sound in basic", ["54296", "54276"]),
     ("help me enable sprites", ["$d015", "53269"]),
     ("run", ["run "]),
+    # "which chip ..." hardware ownership checks across all main C64 chips
+    ("which chip controls the joystick", ["cia1", "6526", "$dc00"]),
+    ("which chip reads the keyboard", ["cia1", "6526", "$dc00"]),
+    ("which chip drives timers", ["cia1", "6526", "$dc00"]),
+    ("which chip makes sound", ["6581", "sid", "$d400"]),
+    ("which chip draws graphics", ["vicii", "6567", "6569"]),
+    ("which chip draws sprites", ["vicii", "6567", "6569", "8 hardware sprite"]),
 ]
 
 OOD_QC: List[str] = [
