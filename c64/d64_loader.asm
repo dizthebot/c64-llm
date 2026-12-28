@@ -120,20 +120,24 @@ _d64_loaded_ok:
 ; ----------------------------------------------------------------------------
 d64_suspend_irq:
     sei
+    lda #$7f
+    sta $dc0d               ; keep 60 Hz CIA1 timer IRQ off (prevents +20% PAL speedup!)
+    lda $dc0d
     lda #$00
-    sta $d01a               ; disable heavy VIC raster IRQ (keeps IEC bit timing clean!)
     sta $d015               ; keep sprites off
     lda #$08
     sta $d016               ; crisp 40-col Hi-Res while loading
-    lda #$ff
-    sta $d019               ; ack pending VIC IRQ
     lda #<sid_load_irq
     sta $0314
     lda #>sid_load_irq
-    sta $0315               ; lightweight 60 Hz SID music IRQ -> chains to $EA31!
-    lda #$81
-    sta $dc0d               ; enable CIA1 Timer A IRQ for KERNAL + SID music
-    lda $dc0d               ; clear any pending CIA1 flags
+    sta $0315               ; 1x/frame bottom-border VIC IRQ -> exact PAL/NTSC music tempo!
+    lda #$1b
+    sta $d011
+    lda #$f8
+    sta $d012               ; single lightweight raster IRQ at bottom border ($F8)
+    lda #$01
+    sta $d01a
+    asl $d019               ; ack pending VIC IRQ
     cli
     rts
 

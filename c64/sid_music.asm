@@ -1205,9 +1205,11 @@ _irq_done:
     jmp $ea31               ; KERNAL keyboard scan + RTI once per frame!
 
 ; ----------------------------------------------------------------------------
-; sid_load_irq: Lightweight 60 Hz CIA1 IRQ during 1541 disk LOAD (music keeps playing!)
+; sid_load_irq: Lightweight 1x/frame bottom-border VIC IRQ during 1541 LOAD
+;               (matches exact PAL 50 Hz / NTSC 60 Hz music tempo — zero speedup!)
 ; ----------------------------------------------------------------------------
 sid_load_irq:
+    asl $d019               ; ack VIC-II bottom-border raster IRQ
     inc frame_tick
     jmp sid_irq_handler._sid_music_only
 
