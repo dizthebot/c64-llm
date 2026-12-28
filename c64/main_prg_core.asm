@@ -168,6 +168,37 @@ mix_hardware_entropy:
     jsr rng_next
     rts
 
+; check_user_stop: C=1 if user pressed RUN/STOP (ESC in VICE), C=0 otherwise!
+;   Preserves A (current generated token). Also handles F1 live while streaming!
+check_user_stop:
+    pha
+    jsr $ffe1               ; KERNAL STOP: Z=1 if RUN/STOP (ESC) is currently held
+    beq _cus_stop
+_cus_drain:
+    jsr KERNAL_GETIN
+    beq _cus_no
+    cmp #$03                ; PETSCII STOP (ESC / RUN-STOP queued in key buffer)
+    beq _cus_stop
+    cmp #$85                ; F1 -> toggle SID mute live while streaming!
+    beq _cus_f1
+    cmp #$89
+    beq _cus_f1
+    jmp _cus_drain
+_cus_f1:
+    jsr sid_toggle_mute
+    jmp _cus_drain
+_cus_stop:
+    lda #0
+    sta $c6                 ; flush keyboard buffer so prompt starts clean
+    jsr sfx_backspace
+    pla
+    sec
+    rts
+_cus_no:
+    pla
+    clc
+    rts
+
 load_rand_prompt:
     tax
     lda RAND_PROMPTS_LO,x
@@ -272,6 +303,8 @@ _st_style_done:
     .endif
     sta zp_tok
     jsr llm_step
+    jsr check_user_stop
+    bcs _gen_abort
     lda #1
     jsr ui_update_countdown ; progress bar 50% [####....]
 
@@ -290,9 +323,14 @@ _st_style_done:
     sta zp_do_logits
     jsr llm_step
     pha
+    jsr check_user_stop
+    bcc _prefill_ok
+    pla
+    jmp _gen_abort
+_prefill_ok:
     lda #2
     jsr ui_update_countdown ; progress bar 100% [########]
-    jsr ui_begin_streaming  ; flip Row 20 -> "STREAMING ANSWER..."
+    jsr ui_begin_streaming  ; flip Row 21 -> "STREAMING... (ESC / RUN-STOP TO STOP)"
     pla
 
     ; --- Autoregressive Token Streaming (pos 2..39) ---
@@ -314,6 +352,8 @@ _gen_loop:
     pla
 
 _gen_feed:
+    jsr check_user_stop     ; ESC / RUN-STOP interrupts cleanly between tokens!
+    bcs _gen_done
     ldx zp_pos
     cpx #40
     bcs _gen_done
@@ -324,6 +364,9 @@ _gen_feed:
     inc zp_pos
     jmp _gen_loop
 
+_gen_abort:
+    ldx #0
+    stx zp_gen_idx
 _gen_done:
     ldx zp_gen_idx
     lda #TOK_EOS

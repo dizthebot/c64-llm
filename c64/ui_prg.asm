@@ -1223,7 +1223,7 @@ STR_STATUS_R2:
 STR_TOPIC_TAG: .text "[ TOPIC:             ]"
 STR_READY:     .text " ASK A QUESTION (OR F3 FOR TOPICS):     "
 STR_THINKING:  .text " THINKING... 2s  [........]  (TOK 0/2)  "
-STR_STREAMING: .text " STREAMING NEURAL OUTPUT...             "
+STR_STREAMING: .text " STREAMING... (ESC / RUN-STOP TO STOP)  "
 STR_FOOTER:    .text "     [F1]SID   [F3]TOPICS   [F7]RAND ?  "
 
 ; 34-char centered welcome lines (cols 3..36 inside Terminal box!)
