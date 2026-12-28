@@ -1403,7 +1403,7 @@ STR_D64_LOAD:  .text " LOADING E00 EXPERT FROM 1541 DISK...   "
 STR_SWAP_L1:   .text "      INSERT DISK SIDE ? IN #8      "
 STR_SWAP_L2:   .text "   In VICE: Attach Disk in Drive 8  "
 STR_SWAP_L3:   .text "     Then press any key to load     "
-STR_REFUSAL_1:   .text "Not sure about that C64 topic.      "
+STR_REFUSAL_1:   .text "I don't know that C64 topic.        "
 STR_REFUSAL_2:   .text "Try rephrasing, F3 topics, or F7.   "
 STR_REFUSAL_UNK: .text 'Unknown word: "'
     .else

@@ -299,7 +299,7 @@ _d64_valid_ch:
         bcc _d64_sub_ok
 
 _d64_refuse:
-        ; Clean refusal (shows Unknown word or "Not sure about that C64 topic.")
+        ; Clean refusal (shows Unknown word or "I don't know that C64 topic.")
         lda #REFUSAL_CLASS
         sta cur_ch
         jsr ui_draw_header
