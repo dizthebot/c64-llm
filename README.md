@@ -1,28 +1,153 @@
 # C64 PROGRAMMER'S LLM — 1.58-Bit Neural Reference Guide for Stock 64 KB C64 + 1541
 
-The entire 1982 ***Commodore 64 Programmer's Reference Guide*** and ***User's Guide*** distilled into **16 on-disk 1.58-bit Ternary (BitNet) Specialist Neural Experts (640 C64 topics, 3,856 chapter-specialized vocabulary slots)** running natively in pure 6502/6510 assembly on a **completely stock, unexpanded 64 KB Commodore 64 + standard 1541 floppy drive** — zero REU, zero expansion cartridges, and **zero hardcoded keyword-to-topic lookup tables**.
+A real 1.58-bit Ternary (**BitNet**) Mixture-of-Experts LLM running natively in pure 6502/6510 assembly on a **100% stock, unexpanded 64 KB Commodore 64 + standard 1541 floppy drive** — serving **640 distilled topics** from the 1982 ***Commodore 64 Programmer's Reference Guide*** and ***User's Guide*** across 16 on-disk specialist experts (`3,856` chapter-specialized output vocabulary slots), with **zero REU**, **zero expansion cartridges**, and **zero hardcoded keyword-to-topic lookup tables**.
 
 ---
 
-## Architecture (Double-Sided 1541 Edition — 640 Topics!)
+## How It Works (Adapting an LLM to a 1982 Stock 64 KB C64)
 
-Every question you type runs end-to-end through **learned integer-only neural weights** inside stock 64 KB RAM:
+### Why We Didn't Just Train Raw Text on the Whole Book
 
-1. **4 KB Bloom Filter + 2-Hash Neural Tokenizer ([tokenizer_d64.asm](c64/tokenizer_d64.asm)):**
-   - Covers **100% of all 2,116+ C64 prompt words** (every 6510 opcode, BASIC V2 keyword, KERNAL routine, VIC-II/SID/CIA register, and `$0000–$FFFF` address) in **4 KB** (`32,768` bits, 6 hash probes, ~0.1 ms lookup!), with trailing-`'s'` plural stemming, 90+ filtered stopwords, and explicit `<UNK>` emission for out-of-domain queries.
-   - Maps each recognized word via 2 independent 16-bit hashes into a **1,024-bucket** neural embedding space for the Top-Level Router (`& $01FF` → 512 buckets for each on-disk Sub-Encoder).
+A standard next-token LLM trained directly on raw book prose has to learn English grammar, general reasoning, *and* factual recall inside a single set of weights — which takes millions to billions of parameters (megabytes to gigabytes of RAM). Inside a **64 KB / 1 MHz Commodore 64** with only **~17 KB** of free RAM per loaded floppy file, a raw-text language model would produce grammatical gibberish.
+
+Instead, this project adapts the modern **Distilled Mixture-of-Experts (MoE)** architecture to 8-bit hardware by splitting the job cleanly into two neural stages:
+
+1. **Knowledge Distillation (Book → 640 Concise Topics):** The *Programmer's Reference Guide* and *User's Guide* are distilled into **640 screen-sized technical facts** across **16 specialist domains** (`E00`–`E15`, 40 topics each).
+2. **Decoupled Neural "Understanding" + Neural "Generation":**
+   - **Understanding (Router + Sub-Encoder):** Two tiny 4-bit/8-bit integer neural classifiers map your free-form English question onto 1 of the 640 topics — or refuse cleanly if it's out of domain.
+   - **Generation (16 BitNet Causal Transformers):** Once the topic is selected, a real **1.58-bit ternary causal Transformer** runs autoregressive token-by-token inference in pure 6502 integer math to stream the answer.
+
+Every answer you see on screen really is generated token-by-token by integer matrix multiplications on the 6510 CPU.
+
+---
+
+### End-to-End Inference Pipeline on the C64
+
+```text
+  Your Question ("how do i move sprite 2")
+         │
+         ▼
+  ┌─────────────────────────────────────────────────────────────────────┐
+  │ 1. BLOOM FILTER + 2-HASH TOKENIZER (tokenizer_d64.asm, tk_fuzzy.asm)│
+  │    • Strip pure glue stopwords (keep semantic words: where/many/...)│
+  │    • 4 KB Bloom Filter (32,768 bits, 6 probes, 2,019 C64 words)     │
+  │    • Trailing-'s' plural stemming + 46-word 1-edit typo recovery    │
+  │    • Emit 2 independent 10-bit hash buckets per word (or <UNK>)     │
+  └──────────────────────────────────┬──────────────────────────────────┘
+                                     │  ~0.1 ms/word
+                                     ▼
+  ┌─────────────────────────────────────────────────────────────────────┐
+  │ 2. RESIDENT 16-CHAPTER MoE ROUTER  (d64_router.asm, $9E00–$B6E8)    │
+  │    • 2-layer int4/int8 MLP: 1024 → 12 (ReLU) → 17 classes (6.2 KB)  │
+  │    • Confidence + margin gate → Class 16 = Instant In-RAM Refusal   │
+  └──────────────────────────────────┬──────────────────────────────────┘
+                                     │  ~14 ms (0 ms disk on refusal!)
+                                     ▼
+  ┌─────────────────────────────────────────────────────────────────────┐
+  │ 3. DEMAND-PAGED 1541 EXPERT LOADER  (d64_loader.asm → $5800–$9DFF)  │
+  │    • Cache hit if same chapter (0 ms); else loads 17 KB E00..E15    │
+  │    • Supports 1 drive (#8 + Side A/B swap) or 2 drives (#8 + #9)    │
+  │    • Keeps 50 Hz SID music running continuously during disk I/O     │
+  └──────────────────────────────────┬──────────────────────────────────┘
+                                     │
+                                     ▼
+  ┌─────────────────────────────────────────────────────────────────────┐
+  │ 4. ON-DISK SUB-TOPIC ENCODER  (inside loaded 17 KB expert)          │
+  │    • 2-layer int4/int8 MLP: 512 → 12 (ReLU) → 40 topics             │
+  │    • Outputs latent (group, item) tokens for the BitNet Transformer │
+  └──────────────────────────────────┬──────────────────────────────────┘
+                                     │  ~11 ms
+                                     ▼
+  ┌─────────────────────────────────────────────────────────────────────┐
+  │ 5. 1.58-BIT TERNARY BitNet TRANSFORMER  (llm.asm, pure 6502 math)   │
+  │    • L=1, d_model=32, n_heads=2 (hd=16), d_ff=224, int4 TOK_EMB     │
+  │    • 4-trit base-3 packed ternary weights ({-1,0,+1} → 81-entry LUT)│
+  │    • Integer RMSNorm + KV-cached Causal Attention + 241-word dict   │
+  │    • Streams answer token-by-token (640/640 bit-exact with PyTorch!)│
+  └─────────────────────────────────────────────────────────────────────┘
+```
+
+#### Deep Dive Into Each Stage
+
+1. **4 KB Bloom Filter, Selective Typo Recovery & 2-Hash Tokenizer ([tokenizer_d64.asm](c64/tokenizer_d64.asm), [tk_fuzzy.asm](c64/tk_fuzzy.asm)):**
+   - **Semantic-aware stopword filtering:** Pure glue words (`what`, `how`, `which`, `the`, `tell`, `controls`, ...) are stripped, while meaning-bearing question words (`many`, `much`, `where`, `when`, `why`, `difference`, `big`, ...) and BASIC keywords (`let`, `for`, `run`, ...) are kept.
+   - **4 KB Bloom Filter (`$4000–$4FFF`):** Packs **2,019 C64 vocabulary words + synonyms** (every 6510 opcode, BASIC V2 keyword, KERNAL entry point, VIC-II/SID/CIA register, and `$0000–$FFFF` address) into `32,768` bits using 6 hash probes (`h1` shift-5 + `i * h2` shift-3) in ~0.1 ms.
+   - **Plural stemming & selective 1-edit typo recovery:** Unrecognized words ending in `'s'` retry their singular stem. If still unrecognized, `tk_fuzzy.asm` checks 1-edit distance (substitution, deletion, insertion, adjacent transposition — plus plural-stripped retry) against a selective 46-word core C64 programming dictionary (`memoy → memory`, `charcter → character`, `regiters → register`, `sprtes → sprite`, `interupts → interrupt`, `prnit → print`).
+   - **Specific unknown-word refusal:** Truly unknown non-stopwords emit `<UNK>` and record the first unknown word so the UI tells you specifically `Unknown word: "<word>".` instead of hallucinating.
+   - **Dual-compatible 2-hash embeddings:** Each recognized word emits two 10-bit bucket IDs (`[4..1023]` for the 1,024-bucket Router, masked with `& $01FF` → `[4..511]` for each 512-bucket Sub-Encoder).
+
 2. **Always-Resident 16-Chapter Neural MoE Router ([d64_router.asm](c64/d64_router.asm)):**
-   - Learned 2-layer 4-bit/8-bit integer classifier (`1024 → 12 → 17`, **6.2 KB** at `$9E00–$B6E8`, **`88.4%`** on 172 truly held-out blind paraphrases / **`97.3%`** on training prompts) with an on-C64 confidence/margin gate.
-   - Routes to Chapters `E00–E15` — or directly to **Class 16 (Instant In-RAM Refusal)** in ~14 ms with **zero disk access** on out-of-domain queries (`"where is london"`, `"poke 53676"`, `"sid filer"`).
-3. **16 On-Disk 17 KB Specialist Experts (`E00–E15`) on 1 Double-Sided 1541 Floppy ([d64_loader.asm](c64/d64_loader.asm), [llm.asm](c64/llm.asm)):**
-   - **Side A (`build/c64prg_llm_a.d64`, 589/664 blocks):** Main program (`C64PRGLLM`) + `E00–E06` (**280 topics** — C64 Architecture, MOS 6510 Core, 6510 Opcodes A–L, 6510 Opcodes N–Z, VIC-II Graphics, Hardware Sprites, SID 6581).
-   - **Side B (`build/c64prg_llm_b.d64`, 620/664 blocks):** `E07–E15` (**360 topics** — BASIC V2 Commands, BASIC V2 Functions & Math, KERNAL Jump Table, CIA 6526 & I/O, 1541 Disk & Tape, Zero Page & Low RAM Map, Full Memory Map & POKEs, Hardware Ports & Pinouts, Game & Demoscene Tricks).
-   - Each 17 KB expert loads straight into `$5800–$9DFF` and brings its own **4-bit Sub-Topic Encoder (`512 → 12 → 40`)**, **4-bit `TOK_EMB`**, **1.58-Bit Ternary BitNet (`L=1, d=32, h=2, d_ff=224`)**, and **dedicated 241-word output dictionary** (`640/640 = 100.00%` exact integer match!).
-   - Follow-up questions in the same chapter hit RAM cache (**0 ms** disk load). Works seamlessly with **either 1 single 1541 drive (`#8`)** — prompting **`INSERT DISK SIDE B / A IN #8`** when you cross sides — **or 2 drives (`#8` Side A + `#9` Side B)** with zero disk swapping (`make play` mounts both automatically!).
-4. **Demoscene Hacker UI, Tall 5-Row Sine-Wave GFX Ribbon & 3-Voice SID ([make_demo_scroller.py](python/make_demo_scroller.py), [sid_music.asm](c64/sid_music.asm), [ui_prg.asm](c64/ui_prg.asm)):**
-   - **5-Row (40 px tall!) Live Twin-Interlocking 3D Plasma Sine-Wave GFX Ribbon** (`$D016` multicolor smooth scroll + dual-harmonic 6502 morphing, slower drift, random direction reversals every ~6–16 seconds, zero sprites): leverages VIC-II's per-cell Hi-Res-in-Multicolor hardware mode so custom 8×8 C64 pixel-art motifs (**Commodore `C=` logo, 6510/SID DIP chip, 3-layer neural network, SID synth waveforms, 1541 5.25" floppy disk, and demoscene circuit chevrons**) smoothly reveal (fading Blue → Cyan → Yellow/White) whenever the twin ribbons expand open, and vanish cleanly whenever the wave pinches shut!
-   - **5-state VIC-II Raster-Split Copperbar IRQ (`$2E → $3A → $51 → $59 → $F8`)** seamlessly separating the 40-px multicolor plasma banner from the crisp 40-column Hi-Res Hacker Terminal, with static glowing neon green/cyan perimeter accents on all 4 box edges and a live **8-bar SID / Neural Equalizer**.
-   - **3-Voice Hubbard/Galway/Tel SID Engine:** **7 randomly rotating 64-step compositions** (*1982 Groove*, *Neon Hero*, *Midnight Bell*, *Bit Funk 64*, *Cyber Chase*, *Starlight Arp*, *8-Bit Boogie*) with 2-bit packed Voice 3 synthesized Simmons Kick/Snare/Hi-Hat drums, 1-frame biting attack transients, delayed vibrato, dual-voice PWM, and **continuous music playback during 1541 disk loads** (`sid_load_irq`).
+   - A 2-layer factorized integer neural network (`1024 → 12 → 17`, **6,377 bytes** relocated to `$9E00–$B6E8` at boot under banked-out BASIC ROM).
+   - Evaluates in ~14 ms using 4-bit packed embeddings, ReLU hidden units, and 8-bit output weights, followed by an on-C64 confidence/margin gate (`top1 >= 18`).
+   - Out-of-domain queries (`"where is london"`, `"poke 53676"`, `"how to cook pasta"`) route to **Class 16 (Refusal)** in RAM with **zero disk access**.
+
+3. **16 On-Disk Specialist Experts on 1 Double-Sided 1541 Floppy ([d64_loader.asm](c64/d64_loader.asm)):**
+   - **Side A (`build/c64prg_llm_a.d64`, 591/664 blocks, 73 free):** Main program (`C64PRGLLM`) + `E00–E06` (**280 topics** — C64 Architecture, MOS 6510 Core, 6510 Opcodes A–L, 6510 Opcodes N–Z, VIC-II Graphics, Hardware Sprites, SID 6581).
+   - **Side B (`build/c64prg_llm_b.d64`, 620/664 blocks, 44 free):** `E07–E15` (**360 topics** — BASIC V2 Commands, BASIC V2 Functions & Math, KERNAL Jump Table, CIA 6526 & I/O, 1541 Disk & Tape, Zero Page & Low RAM Map, Full Memory Map & POKEs, Hardware Ports & Pinouts, Game & Demoscene Tricks).
+   - Each ~17 KB binary loads straight into `$5800–$9DFF` and bundles its own **Sub-Topic Encoder (`512 → 12 → 40`)**, **int4 `TOK_EMB`**, **1.58-bit Ternary BitNet weights**, and **241-word chapter dictionary**.
+   - Follow-up questions in the same chapter hit RAM cache (**0 ms** disk load). Works seamlessly with **1 drive (`#8`)** — prompting **`INSERT DISK SIDE B / A IN #8`** when crossing sides — or **2 drives (`#8` Side A + `#9` Side B)** with zero swapping.
+
+4. **1.58-Bit Ternary (BitNet) Causal Transformer in Pure 6502 ([llm.asm](c64/llm.asm)):**
+   - **Zero-multiply ternary matvecs via 4-trit base-3 LUTs:** Every ternary weight `w ∈ {-1, 0, +1}` is packed **4 trits per byte** (`3⁴ = 81` states, `0..80`, ~1.58 bits/weight). For each 4-input column group `(x0, x1, x2, x3)`, the 6502 builds an **81-entry signed 16-bit LUT (`LUT_LO`/`LUT_HI` at `$C400–$C5FF`)** holding all 81 linear combinations `w0·x0 + w1·x1 + w2·x2 + w3·x3`. The inner matvec loop then becomes a pure table lookup + 16-bit accumulate (~9.75 CPU cycles per weight, zero bit shifts, zero branches, zero multiplies).
+   - **Fast integer non-linearities & multiplies:**
+     - **Quarter-square 8×8 → 16-bit multiply** (`QSQ_LO`/`QSQ_HI` at `$CC00–$CFFF`, generated in 2 ms at boot via `qsq[i] = qsq[i-1] + (i >> 1)`): `a·b = QSQ[a+b] - QSQ[|a-b|]` in ~36 cycles.
+     - **Integer RMSNorm & Causal Self-Attention:** Precomputed lookup tables `SQ_DIV64`, `INV_RMS`, `EXP_LUT`, and `RECIP_LUT` (`$3580–$37FF`) plus a full **2.5 KB KV-cache** (`$BA00–$C3FF`) so prior tokens are never recomputed.
+   - **Bit-for-bit integer equivalence:** The PyTorch reference integer simulator ([ref_c64_sim.py](python/ref_c64_sim.py)) and the 6502 engine in [llm.asm](c64/llm.asm) agree **640/640 (100.00%)** token-for-token.
+
+---
+
+### Training, Data Augmentation & Quality Control Workflow
+
+Because there is no hardcoded routing table on the C64, improving how the system understands natural phrasing follows a real tiny-LLM data-and-eval loop in [train_d64.py](python/train_d64.py) and [qc_eval.py](python/qc_eval.py):
+
+- **Router & Sub-Encoder Training (`--encoders-only`, ~55 s):**
+  - Trained in PyTorch with **Quantization-Aware Training (QAT)** (float warmup → straight-through 4-bit/8-bit quantization) and word-pair dropout so the network doesn't over-rely on any single word.
+  - **Systematic domain augmentations** (never hardcoding eval questions!):
+    - Domain synonym expansion (`char/charset/font`, `ram/memory`, `sound/audio/tone`, `music/song/melody`, `disk/floppy/drive`, `move/position`, etc.).
+    - Answer-aware I/O register & memory-address framing (`"<topic> register"`, `"where <topic>"`) automatically derived from `$Dxxx`/`$xxxx` addresses present in each answer.
+    - Automatic standalone calibration for all hex (`$xxxx`) and 3–5 digit decimal C64 addresses (`53280`, `54296`, `646`, `$ffe4`, ...).
+    - Answer-aware per-sprite `0..7` instance-invariance augmentation so arbitrary sprite indices (`"how do i move sprite 2"`, `"enable sprite 6"`, `"sprite 3 color"`) don't get hijacked by stray single-digit hash collisions.
+- **BitNet Decoder Training (2-Phase Integer-Exact):**
+  - **Phase 1:** Float Straight-Through Estimator (STE) cosine-scheduled training for 850 epochs.
+  - **Phase 2:** Exact-integer simulation fine-tuning with 12× hard-token loss boosting until all **40/40** answers per expert hit **100% exact integer reproduction** (`640/640` total).
+- **The Honest 64 KB Hardware Trade-Off:**
+  - Packing **640 topics** and **2,019 words** into just **1,024 shared hash buckets and 12 hidden neurons** (6.2 KB total!) is what makes 14 ms routing possible on a 1 MHz 6510 — and it also means unrelated words occasionally share a hash bucket. Our **8-suite `make qc` benchmark** (including 173 strictly held-out blind paraphrases never placed in training data) guards against regressions whenever training data or augmentations are tuned.
+
+---
+
+### Stock 64 KB C64 Memory Map (`$01 = $36`, BASIC ROM Banked Out)
+
+| Address Range | Size | Contents |
+|---|---:|---|
+| `$0002–$0057` | 86 B | Zero-page runtime & BitNet inference pointers (KERNAL `$90–$FF` untouched) |
+| `$0400–$07E7` | 1,000 B | VIC-II 40×25 Screen RAM (Rows 0–4 multicolor scroller, Rows 5–24 terminal) |
+| `$0801–$3385` | 11,141 B | Main 6502 engine: Core, 7-track SID + 5-stage Raster IRQ, UI, BitNet, 1541 Loader, Fuzzy Matcher |
+| `$3400–$3576` | 375 B | Selective 46-word C64 programming typo dictionary (`FUZZY_WORDS`) |
+| `$3580–$37FF` | 640 B | Integer math LUTs (`SQ_DIV64`, `INV_RMS`, `EXP_LUT`, `RECIP_LUT`) |
+| `$3800–$3FFF` | 2,048 B | Custom mixed-case charset + EQ bars (`$80–$87`) + 110 GFX scroller tiles + Music Note ON/OFF (`$F6/$F7`) |
+| `$4000–$5270` | 4,721 B | 4 KB Bloom Filter (`$4000–$4FFF`) + Stopwords table + Song 6 V1 |
+| `$5280–$57F3` | 1,396 B | `tokenizer_d64.asm`, `d64_router.asm`, boot relocator, Song 6 V2 |
+| `$5800–$9DFF` | 17,920 B | **Hot-swapped 1541 Specialist Expert slot** (currently loaded `E00`–`E15`) |
+| `$9E00–$B6E8` | 6,377 B | **Always-resident 16-Chapter Neural MoE Router** (`1024 → 12 → 17` int4/int8) |
+| `$B700–$B9EF` | 752 B | 64-step SID track data + 2-bit packed drums (all 7 songs) |
+| `$BA00–$C3FF` | 2,560 B | Transformer KV-cache (`K_CACHE_L0` + `V_CACHE_L0`, 40 tokens × 32 dim) |
+| `$C400–$CBFF` | 2,048 B | 81-entry 4-trit LUT, 16-bit accumulators, activations, 2-line 68-char prompt & output buffers |
+| `$CC00–$CFFF` | 1,024 B | Boot-generated Quarter-Square multiply table (`QSQ_LO`/`QSQ_HI`) |
+| `$D000–$DFFF` | 4,096 B | VIC-II, SID 6581, Color RAM, CIA1/CIA2 I/O |
+| `$E000–$FFFF` | 8,192 B | Stock KERNAL ROM (1541 IEC `LOAD`, keyboard `GETIN`/`STOP`) |
+
+---
+
+## Demoscene UI, 5-Row GFX Scroller & 7-Track 6581 SID Engine
+
+- **5-Row (40 px tall) Twin-Interlocking 3D Plasma Sine-Wave GFX Ribbon ([make_demo_scroller.py](python/make_demo_scroller.py), [sid_music.asm](c64/sid_music.asm)):**
+  - Smooth `$D016` multicolor scrolling + dual-harmonic 6502 morphing with random direction reversals and zero sprites.
+  - Uses VIC-II's per-cell Hi-Res-in-Multicolor mode so custom 8×8 C64 pixel-art motifs (**Commodore `C=` logo, 6510/SID DIP chip, 3-layer neural network, SID synth waveforms, 1541 floppy disk, and circuit chevrons**) reveal smoothly when the ribbon expands open and disappear when it pinches shut.
+- **5-State VIC-II Raster-Split Copperbar IRQ (`$2E → $3A → $51 → $59 → $F8`):**
+  - Cleanly splits the 40 px multicolor copperbar banner from the razor-sharp 40-column Hi-Res Hacker Terminal, with static neon green/cyan perimeter accents, automatic git-derived version stamp (`v<major>.<day>.<commits>`), and a **music-only Song ID + 5-bar SID equalizer + custom cyan/slashed-red Music Note icon** (`[1.....]♫`).
+- **7-Track 50 Hz PWM Chord-Arpeggio SID Engine ([sid_music.asm](c64/sid_music.asm), [sid_songs.inc](c64/sid_songs.inc), [sid_songs_extra.inc](c64/sid_songs_extra.inc)):**
+  - **7 dark/techy 64-step compositions** (*1: 1982 Groove*, *2: Silicon Pulse*, *3: Night Grid*, *4: Dark Sector*, *5: Cyber Run*, *6: Starlight Grid*, *7: Root Access*) played via a true **7-song shuffle bag** (zero back-to-back repeats, hardware-timer seeded).
+  - Features 50 Hz 3-note PWM chord arpeggios, per-note *Last Ninja*-style 6581 resonant filter cutoff envelopes, 1-frame Saw+Pulse pluck attacks, 2-bit packed Voice 3 Simmons Kick/Snare/Hi-Hat percussion, and **continuous music playback during 1541 disk loads** (`sid_load_irq`).
 
 ---
 
@@ -40,28 +165,34 @@ make play-1541
 
 ### Controls
 
-- **Type any free-form C64 question + `RETURN`** — e.g.:
-  - *Side A:* `who created c64`, `who designed the cpu`, `what does lda do`, `how does rts work`, `what is vic-ii`, `how to enable sprite 0`, `how many channels does sid have`, `what is sid adsr`
-  - *Side B:* `what is chrout`, `how does a for loop work`, `what is mid$`, `what is poke 53280`, `what is $0001`, `1541 bam track 18`, `user port pinout`, `how to open top and bottom borders`
-- **`F1`** — Mute / unmute 3-voice 50 Hz C64 SID music (equalizer drops flat when muted)
-- **`F3`** — **`TOPICS`**: browse all **16 chapters / 640 topics** (press `F3` again to toggle Page 1 / Page 2)
-- **`F7`** — **`RAND ?`**: ask a random 1982 *Programmer's Reference Guide* question
+- **Type any free-form C64 question (up to 68 chars across 2 lines) + `RETURN`** — e.g.:
+  - *Side A:* `who created c64`, `how many interrupts are there`, `what does lda do`, `how does rts work`, `where is char memory`, `how do i move sprite 2`, `how many sprites`, `where is sid volume register`
+  - *Side B:* `what is chrout`, `how does a for loop work`, `what is mid$`, `which chip controls the joystick`, `what is poke 53280`, `what is $0001`, `1541 bam track 18`, `how to open top and bottom borders`
+- **`F1` (`MUSIC`)** — Mute / unmute 3-voice 50 Hz C64 SID music at any time (even mid-stream; equalizer drops flat and note icon slashes red when muted)
+- **`F3` (`TOPICS`)** — Browse all **16 chapters / 640 topics** (press `F3` again to toggle Page 1 / Page 2)
+- **`F7` (`RAND ?`)** — Ask a random 1982 *Programmer's Reference Guide* question
+- **`ESC` (`RUN/STOP` on C64)** — Interrupt thinking or streaming mid-answer and return to a clean prompt (or clear the current typed prompt)
 - **Single-drive mode (`#8` only):** If you only attach Side A to Drive `#8`, the app automatically prompts **`INSERT DISK SIDE B / A IN #8`** whenever you ask for a chapter on the other side (attach the other `.d64` via VICE's **File → Attach disk image → Drive 8** and press any key).
 
 ---
 
-## Cycle-Exact VICE `x64sc` Verification
+## Quality Control & Verification (`make qc` & VICE `x64sc`)
 
-| Metric | Specification / Result |
+| Metric / QC Suite | Result |
 |---|---|
 | **Hardware Required** | Stock, unexpanded 64 KB C64 + standard 1541 floppy drive (zero REU!) |
 | **Distribution Media** | 1 Double-Sided 1541 Floppy (`c64prg_llm_a.d64` + `c64prg_llm_b.d64` + `c64prg_llm.vfl`) |
-| **Knowledge Scope** | **640 topics** across **16 specialist chapters** (`40` topics/expert) |
-| **Output Vocabulary** | **3,856** chapter-specialized word slots (`16 × 241`) |
-| **Input Tokenizer** | **4 KB Bloom Filter** (`2,118` words + synonyms, 6-probe hash) + 2-Hash 1,024-bucket neural embeddings |
-| **Blind Held-Out QC (`make qc`)** | **`152/172 (88.4%)`** unseen paraphrases (`89.9%` precision) + **`19/20`** OOD refusal |
-| **BitNet Pure-Int Exactness** | **`640/640 (100.00%)`** bit-exact integer match |
-| **VICE `x64sc` Verification** | **PASS** (Side A experts + Instant OOD Refusal + Live Side A→B Disk Swap!) |
+| **Knowledge Scope** | **640 topics** across **16 specialist chapters** (`40` topics/expert, `3,856` output vocab slots) |
+| **BitNet Pure-Int Exactness** | **`640/640 (100.00%)`** bit-exact PyTorch ↔ 6502 integer match |
+| **1. Blind Held-Out Natural Paraphrases (173)** | **`149/173 (86.1%)`** unseen queries (`86.6%` precision on answered) |
+| **2. Out-of-Domain Refusal (20)** | **`19/20 (95.0%)`** instant in-RAM refusals (0 ms disk access) |
+| **3. Full Training Prompts (3,484)** | **`97.33%`** Router / **`96.93%`** Router + Sub-Encoder |
+| **4. Programming Typo Recovery (13)** | **`13/13 (100.0%)`** (`memoy`, `regiters`, `sprtes`, `interupts`, `prnit`, ...) |
+| **5. Short Casual Queries (30)** | **`27/30 (90.0%)`** |
+| **6. Core Single-Concept Lookups (63)** | **`62/63 (98.4%)`** |
+| **7. Adversarial Templates & Raw Addresses (47)** | **`46/47 (97.9%)`** |
+| **8. Numbered Objects & Sprites `0..7` (33)** | **`33/33 (100.0%)`** |
+| **VICE `x64sc` Verification** | **PASS** (Side A/B experts, Instant OOD Refusal, Live Disk Swap, Audio & UI) |
 
 ---
 
@@ -73,7 +204,12 @@ Requires Python 3.10+ (PyTorch & NumPy in `.venv`), `64tass`, and VICE (`x64sc`)
 make scroller   # Generate 5-row (40px) plasma sine wave & pixel-art GFX ribbon tiles
 make train      # Train 16-chapter Router + 16 Specialist Sub-Encoders & BitNets (640 topics)
 make export     # Export 6502 binary weights/LUTs & build Side A/B .d64 + .vfl fliplist
-make d64        # Assemble build/c64prg_d64.prg & rebuild Side A/B .d64 + .vfl fliplist
-make qc         # Run 172-question truly held-out blind paraphrase & OOD QC suite
+make d64        # Assemble build/c64prg_d64.prg (auto-versioned via git) & rebuild Side A/B .d64
+make qc         # Run the full 8-suite blind, OOD, typo, adversarial & numbered-object QC benchmark
 make test       # Run automated cycle-exact VICE x64sc + 1541-II Side A/B verification
 ```
+
+> **Tip:** To retrain only the Router and 16 Sub-Encoders after editing prompts or augmentations (without re-running the 640/640 BitNet decoders), run:
+> ```bash
+> .venv/bin/python python/train_d64.py --encoders-only && make qc && .venv/bin/python python/export_d64.py && make d64
+> ```
