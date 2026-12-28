@@ -263,7 +263,7 @@ ui_enter_main:
     cpx #20
     bne -
 
-    ; Row 24 Hacker Function Key bar ("     [F1]SID   [F3]TOPICS   [F7]RAND ?  ")
+    ; Row 24 Hacker Function Key bar ("   [F1]MUSIC   [F3]TOPICS   [F7]RAND ?  ")
     ldx #39
 -   lda STR_FOOTER,x
     sta SCREEN_RAM + 24*40,x
@@ -275,7 +275,7 @@ ui_enter_main:
     ; Highlight [F1], [F3], [F7] brackets in bright Cyan!
     ldx #3
 -   lda #COL_CYAN
-    sta COLOR_RAM + 24*40 + 5,x
+    sta COLOR_RAM + 24*40 + 3,x
     sta COLOR_RAM + 24*40 + 15,x
     sta COLOR_RAM + 24*40 + 28,x
     dex
@@ -1238,11 +1238,11 @@ STR_TOPIC_TAG: .text "[ TOPIC:             ]"
 STR_READY:     .text " ASK A QUESTION (OR F3 FOR TOPICS):     "
 STR_THINKING:  .text " THINKING... 2s  [........]  (TOK 0/2)  "
 STR_STREAMING: .text " STREAMING... (ESC / RUN-STOP TO STOP)  "
-STR_FOOTER:    .text "     [F1]SID   [F3]TOPICS   [F7]RAND ?  "
+STR_FOOTER:    .text "   [F1]MUSIC   [F3]TOPICS   [F7]RAND ?  "
 
 ; 34-char centered welcome lines (cols 3..36 inside Terminal box!)
 STR_M_L4:      .text " 6510, VIC-II, SID, BASIC & POKEs "
-STR_M_K1:      .text " F1 SID   : Mute / unmute music   "
+STR_M_K1:      .text " F1 MUSIC : Mute / unmute music   "
 STR_M_KT:      .text " F3 TOPICS: Browse askable topics "
 STR_M_K3:      .text " F7 RAND ?: Ask a random question "
 
