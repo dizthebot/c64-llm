@@ -4,6 +4,22 @@ A real 1.58-bit Ternary (**BitNet**) Mixture-of-Experts LLM running natively in 
 
 ---
 
+## Features
+
+- **100% Stock 64 KB C64 + Standard 1541 Floppy:** Runs on a completely unexpanded breadbin or C64C (zero REU, zero accelerator, zero expansion cartridge), packaged on a single **double-sided 1541 disk** (Side A + Side B) with automatic single-drive swap prompts (`#8`) or zero-swap dual-drive support (`#8` + `#9`).
+- **640 Topics Across 16 On-Disk BitNet Specialist Experts (`E00–E15`):** Covers C64 architecture, MOS 6510 core & full opcode set, VIC-II graphics, hardware sprites, 6581/8580 SID sound, BASIC V2 commands & functions, KERNAL jump table, CIA 6526 timers/I/O, 1541 disk & tape, Zero Page & full memory map/POKEs, hardware ports/pinouts, and demoscene tricks — verified **640/640 bit-exact** between PyTorch integer math and 6502 execution.
+- **Free-Form Natural Language + Selective Typo Recovery:** Understands everyday phrasings, synonyms, raw decimal/hex addresses (`53280`, `$D418`, `$FFE4`), and arbitrary numbered sprites (`0..7`), with a **4 KB Bloom filter** (2,019 C64 words), plural stemming, and **1-edit programming typo recovery** (`memoy`, `regiters`, `sprtes`, `interupts`, `prnit`).
+- **Instant In-RAM Refusal (Zero Hallucination, Zero Disk Seek):** Detects out-of-domain questions in ~14 ms without touching the floppy drive and tells you specifically what it didn't recognize (`Unknown word: "<word>".`).
+- **Interactive Hacker Terminal UX:**
+  - **2-line 68-character prompt** with clean wrapped indentation (never spilling under `>`).
+  - **6-question `↑` / `↓` command history** (with duplicate suppression and full editing/re-run support).
+  - **Instant `ESC` (`RUN/STOP`) interrupt** to abort thinking or streaming mid-answer and jump straight back to a clean prompt.
+  - **Live `F1` Music toggle** (works even mid-stream), **`F3` 2-page Topics Browser**, **`F7` Random Question**, and automatic git-derived version display (`v<major>.<day>.<commits>`).
+- **5-Row (40 px) Multicolor Plasma Sine-Wave GFX Ribbon:** 5-state VIC-II raster-split copperbar banner (`$D016` smooth scrolling, random direction reversals, zero sprites) revealing 8×8 C64 pixel-art motifs (`C=` logo, 6510 DIP chip, neural net, SID waves, 1541 disk) whenever the ribbon expands open.
+- **7-Track 50 Hz 6581 SID Soundtrack with Continuous Disk-Load Audio:** 7 dark/techy 64-step 50 Hz PWM chord-arpeggio compositions with per-note *Last Ninja*-style 6581 resonant filter envelopes, 2-bit packed Voice 3 drums, a true 7-song shuffle bag (no back-to-back repeats), a **music-only Song ID + 5-bar equalizer + custom Music Note ON/OFF icon**, and uninterrupted playback during 1541 disk loads.
+
+---
+
 ## How It Works (Adapting an LLM to a 1982 Stock 64 KB C64)
 
 ### Why We Didn't Just Train Raw Text on the Whole Book
