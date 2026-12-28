@@ -22,7 +22,7 @@ ITEMS: List[QAItem] = [
         [
             "colors", "what is vic-ii", "what is vic", "vic-ii overview", "c64 video chip",
             "what graphics chip does c64 use", "which chip draws graphics", "which chip draws sprites",
-            "how many colors does c64 have", "c64 16 colors", "what is 6567 6569", "vic-ii specs",
+            "how many colors does c64 have", "what is 6567 6569", "vic-ii specs",
         ],
         "MOS 6567/6569 VICII at $D000 gives 16 colors, 40x25 text, 320x200 bitmap, and 8 sprites.",
     ),
@@ -998,8 +998,10 @@ ITEMS: List[QAItem] = [
     QAItem(
         7, "BAS_OVERVIEW",
         [
-            "basic", "what is basic v2", "c64 basic overview", "38911 basic bytes free",
-            "where is basic rom", "where is basic memory", "basic memory address",
+            "basic", "basic v2", "what is basic v2", "c64 basic overview",
+            "what version of basic", "c64 basic version",
+            "what basic is built into c64", "what basic comes with c64",
+            "where is basic memory", "basic memory address",
             "ready prompt basic",
         ],
         "BASIC V2 is in 8 KB ROM at $A000-$BFFF with READY. and 38911 byte free ($0801-$9FFF).",

@@ -554,7 +554,6 @@ ITEMS: List[QAItem] = [
         prompts=[
             "what is $0801 $9fff",
             "basic program ram 2049",
-            "38911 basic bytes free",
             "where do basic programs live",
             "address 2049 to 40959",
         ],
@@ -760,10 +759,10 @@ ITEMS: List[QAItem] = [
         ch=13,
         name="poke_53272_charset",
         prompts=[
-            "poke 53272 21",
-            "poke 53272 23",
-            "switch uppercase lowercase poke",
+            "53272 charset poke",
+            "$d018 charset poke",
             "change character set basic",
+            "lowercase poke 53272",
             "what does poke 53272 do",
         ],
         answer="POKE 53272,21 sets uppercase charset and POKE 53272,23 sets lowercase in $D018.",
@@ -1561,8 +1560,7 @@ ITEMS: List[QAItem] = [
         ch=15,
         name="demo_sprite_multiplexing",
         prompts=[
-            "sprite multiplexing",
-            "more than 8 sprites on c64",
+            "demo sprite multiplexer",
             "sprite multiplexer irq chain",
             "sort sprites by y coordinate",
             "reuse hardware sprites per frame",

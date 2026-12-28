@@ -406,6 +406,8 @@ ADVERSARIAL_TEMPLATE_QC: List[Tuple[str, List[str]]] = [
     ("what register controls vic bank", ["$dd00", "56576"]),
     ("which register controls joystick", ["$dc00", "56320", "active-low"]),
     ("which register controls keyboard", ["$dc00", "$dc01", "matrix"]),
+    ("what basic is built into c64", ["basic v2", "$a000"]),
+    ("what version of basic does c64 have", ["basic v2", "$a000"]),
     ("how do i reset c64", ["64738", "$fce2", "64760"]),
     ("i need to reset the c64", ["64738", "$fce2", "64760"]),
     ("show me how to clear the screen", ["147", "58692", "$e544", "clr/home"]),
