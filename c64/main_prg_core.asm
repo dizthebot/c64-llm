@@ -354,7 +354,7 @@ _gen_loop:
 
 _gen_feed:
     jsr check_user_stop     ; ESC / RUN-STOP interrupts cleanly between tokens!
-    bcs _gen_abort
+    bcs _gen_done           ; keep partial answer on screen until next response!
     ldx zp_pos
     cpx #40
     bcs _gen_done
@@ -368,8 +368,6 @@ _gen_feed:
 _prefill_abort:
     ldx #0
     stx zp_gen_idx
-_gen_abort:
-    jsr ui_clear_terminal   ; wipe aborted question & partial answer cleanly!
 _gen_done:
     ldx zp_gen_idx
     lda #TOK_EOS
