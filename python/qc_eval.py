@@ -417,6 +417,12 @@ ADVERSARIAL_TEMPLATE_QC: List[Tuple[str, List[str]]] = [
     ("which chip makes sound", ["6581", "sid", "$d400"]),
     ("which chip draws graphics", ["vicii", "6567", "6569"]),
     ("which chip draws sprites", ["vicii", "6567", "6569", "8 hardware sprite"]),
+    # Filler-verb & stopword collision guards
+    ("which poke switches to lowercase", ["53272", "23", "$d018"]),
+    ("what causes a badline", ["badline", "40"]),
+    ("define sprite", ["8 hardware sprite", "8 sprite"]),
+    ("what gives 16 colors", ["16 color", "vicii"]),
+    ("basic let", ["let "]),
 ]
 
 OOD_QC: List[str] = [
