@@ -221,6 +221,7 @@ _lrp_done:
 ; ----------------------------------------------------------------------------
 turn_loop:
 run_question:
+    jsr ui_hist_push         ; save question in 6-slot Up/Down arrow history!
     jsr mix_hardware_entropy ; mix fresh CIA timer + raster beam entropy every question!
     jsr tokenize_input       ; Pure neural tokenizer (ZERO keyword routing!)
 

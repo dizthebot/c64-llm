@@ -1164,6 +1164,36 @@ _do_lm_head:
     sta zp_ngrp
     jsr matmul_ternary
 
+    .if IS_D64_BUILD == 1
+    ; --- Exact Argmax Logit Extraction (TOK_EOS + TOK_WORD_START..255) ---
+    lda #TOK_EOS
+    sta zp_top1_tok
+    lda ACC_LO+TOK_EOS
+    sta zp_top1_lo
+    lda ACC_HI+TOK_EOS
+    sta zp_top1_hi
+
+    ldx #TOK_WORD_START
+_argmax_loop:
+    sec
+    lda zp_top1_lo
+    sbc ACC_LO,x
+    lda zp_top1_hi
+    sbc ACC_HI,x
+    bvc +
+    eor #$80
++   bpl _argmax_next
+    stx zp_top1_tok
+    lda ACC_LO,x
+    sta zp_top1_lo
+    lda ACC_HI,x
+    sta zp_top1_hi
+_argmax_next:
+    inx
+    bne _argmax_loop
+    lda zp_top1_tok
+    rts
+    .else
     ; --- Top-3 Logit Extraction + Exact Temperature=1.0 Softmax Sampling ---
     ; Initialize top1, top2, top3 to -32768 ($8000)
     lda #$00
@@ -1374,6 +1404,7 @@ _ret_top2:
 _ret_top1:
     lda zp_top1_tok
     rts
+    .endif
 
 ; ----------------------------------------------------------------------------
 ; rng_next: Fast 16-bit Galois LFSR (poly $B400), never stuck at 0

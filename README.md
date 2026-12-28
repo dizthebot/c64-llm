@@ -172,6 +172,7 @@ make play-1541
 - **`F3` (`TOPICS`)** — Browse all **16 chapters / 640 topics** (press `F3` again to toggle Page 1 / Page 2)
 - **`F7` (`RAND ?`)** — Ask a random 1982 *Programmer's Reference Guide* question
 - **`ESC` (`RUN/STOP` on C64)** — Interrupt thinking or streaming mid-answer and return to a clean prompt (or clear the current typed prompt)
+- **`↑` / `↓` (`CRSR UP` / `DOWN`)** — Cycle through your last **6 past questions** (recalled directly into the prompt so you can re-run or edit them)
 - **Single-drive mode (`#8` only):** If you only attach Side A to Drive `#8`, the app automatically prompts **`INSERT DISK SIDE B / A IN #8`** whenever you ask for a chapter on the other side (attach the other `.d64` via VICE's **File → Attach disk image → Drive 8** and press any key).
 
 ---

@@ -174,6 +174,9 @@ _gfx_cp_tile:
     sta $d018
     lda #0
     sta $d015
+    sta hist_count
+    sta hist_head
+    sta hist_nav
 
     jsr ui_clear_all
     jsr sid_install_irq     ; installs 3-state VIC-II raster split + 4-tune SID!
@@ -692,6 +695,7 @@ _ref_cp:
     rts
     .endif
 
+    .if IS_REU_BUILD == 1
 ui_show_reu_error:
     jsr ui_clear_terminal
     ldx #35
@@ -706,6 +710,7 @@ ui_show_reu_error:
     dex
     bpl -
     rts
+    .endif
 
 ; ----------------------------------------------------------------------------
 ; ui_begin_answer: Clear terminal, echo user's question in Cyan on Row 8
@@ -1023,14 +1028,107 @@ ui_clear_prompt_rows:
     sta COLOR_RAM + 22*40 + 1
     rts
 
+; ----------------------------------------------------------------------------
+; 6-Slot Command History Ring Buffer (Up/Down arrow recall, max 68 chars each)
+; Stored in unused BSS gaps: $C458-$C4E7, $C558-$C5E7, $CB40-$CBD8 (0 overlap!)
+; ----------------------------------------------------------------------------
+HIST_MAX   = 6
+HIST_LENS  = $cbd0          ; 6 bytes: saved length per slot
+hist_count = $cbd6          ; 0..6
+hist_head  = $cbd7          ; 0..5 (next write slot)
+hist_nav   = $cbd8          ; 0 = fresh line, 1..hist_count = steps back
+
+HIST_LO: .byte $58, $a0, $58, $a0, $40, $88
+HIST_HI: .byte $c4, $c4, $c5, $c5, $cb, $cb
+
+; Helper: set zp_ptr0 = history slot X (0..5), preserves X
+ui_hist_ptr_x:
+    lda HIST_LO,x
+    sta zp_ptr0_lo
+    lda HIST_HI,x
+    sta zp_ptr0_hi
+    rts
+
+; ui_hist_push: Save current INPUT_BUF into ring buffer (skips consecutive dupes!)
+ui_hist_push:
+    lda input_len
+    beq _hp_done
+    lda hist_count
+    beq _hp_store
+    ; Check previous slot for consecutive duplicate
+    ldx hist_head
+    dex
+    bpl +
+    ldx #(HIST_MAX - 1)
++   lda HIST_LENS,x
+    cmp input_len
+    bne _hp_store
+    jsr ui_hist_ptr_x
+    ldy #0
+-   cpy input_len
+    bcs _hp_done            ; identical to last question -> don't duplicate!
+    lda (zp_ptr0_lo),y
+    cmp INPUT_BUF,y
+    bne _hp_store
+    iny
+    bne -
+_hp_store:
+    ldx hist_head
+    lda input_len
+    sta HIST_LENS,x
+    jsr ui_hist_ptr_x
+    ldy #0
+-   cpy input_len
+    bcs +
+    lda INPUT_BUF,y
+    sta (zp_ptr0_lo),y
+    iny
+    bne -
++   inx
+    cpx #HIST_MAX
+    bcc +
+    ldx #0
++   stx hist_head
+    lda hist_count
+    cmp #HIST_MAX
+    bcs _hp_done
+    inc hist_count
+_hp_done:
+    rts
+
+; ui_hist_load: Recall history entry hist_nav (1..hist_count) into INPUT_BUF
+ui_hist_load:
+    lda hist_head
+    sec
+    sbc hist_nav
+    bpl +
+    clc
+    adc #HIST_MAX
++   tax
+    lda HIST_LENS,x
+    sta input_len
+    jsr ui_hist_ptr_x
+    ldy #0
+-   cpy input_len
+    bcs +
+    lda (zp_ptr0_lo),y
+    sta INPUT_BUF,y
+    iny
+    bne -
++   ldy #COL_WHITE
+    jmp ui_redraw_prompt
+
 ui_echo_input_buf:
+    ldy #COL_CYAN
+ui_redraw_prompt:
+    sty zp_tmp2
     jsr ui_clear_prompt_rows
     ldx #0
 -   cpx input_len
     bcs +
     stx zp_tmp3
     lda INPUT_BUF,x
-    ldy #COL_CYAN
+    ldy zp_tmp2
     jsr ui_put_prompt_cell
     ldx zp_tmp3
     inx
@@ -1039,12 +1137,13 @@ ui_echo_input_buf:
 
 ; ----------------------------------------------------------------------------
 ; ui_read_question: 2-Line Phosphor-Green Hacker Prompt (Rows 22-23, max 68)
-;                   + Instant F1/F3/F5/F7 Hotkeys
+;                   + Up/Down History Recall + Instant F1/F3/F7 Hotkeys
 ; ----------------------------------------------------------------------------
 ui_read_question:
     jsr ui_show_ready
     lda #0
     sta input_len
+    sta hist_nav
     jsr ui_clear_prompt_rows
 
 _rq_loop:
@@ -1087,10 +1186,17 @@ _rq_poll:
 +   cmp #$0d
     bne +
     jmp _rq_enter
-+   cmp #$03                ; ESC / RUN-STOP clears current typed question cleanly!
-    beq _rq_esc
-    cmp #$14
-    beq _rq_del
++   cmp #$91                ; CRSR UP -> recall older question from history!
+    beq _rq_up
+    cmp #$11                ; CRSR DOWN -> recall newer question / blank prompt!
+    beq _rq_down
+    cmp #$03                ; ESC / RUN-STOP clears current typed question cleanly!
+    bne +
+    jmp _rq_esc
++   cmp #$14
+    bne +
+    jmp _rq_del
++
 
     cmp #$20
     bcc _rq_loop_j
@@ -1129,7 +1235,33 @@ _rq_accept:
 _rq_loop_j:
     jmp _rq_loop
 
+_rq_up:
+    lda hist_nav
+    cmp hist_count
+    bcs _rq_loop_j
+    inc hist_nav
+    jsr ui_hist_load
+    jsr sfx_key_click
+    jmp _rq_loop
+
+_rq_down:
+    lda hist_nav
+    beq _rq_loop_j
+    dec hist_nav
+    beq _rq_down_clr
+    jsr ui_hist_load
+    jsr sfx_key_click
+    jmp _rq_loop
+_rq_down_clr:
+    lda #0
+    sta input_len
+    jsr ui_clear_prompt_rows
+    jsr sfx_backspace
+    jmp _rq_loop
+
 _rq_esc:
+    lda #0
+    sta hist_nav
     lda input_len
     beq _rq_loop_j
     lda #0
@@ -1173,8 +1305,9 @@ _rq_f7:
 
 _rq_enter:
     lda input_len
-    beq _rq_loop_j
-    ldx input_len
+    bne +
+    jmp _rq_loop
++   ldx input_len
     lda #$20
     ldy #COL_WHITE
     jsr ui_put_prompt_cell
@@ -1287,8 +1420,10 @@ TOP_ROWS_DATA:
 STR_TOP_FTR:   .text "Type any question or press F7 RAND ?"
     .endif
 
+    .if IS_REU_BUILD == 1
 STR_REU_ERR1:  .text "   16MB REU IMAGE NOT DETECTED!     "
 STR_REU_ERR2:  .text " RUN: x64sc -reu -reusize 16384     "
+    .endif
 
     .enc "none"
 
