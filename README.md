@@ -2,7 +2,6 @@
 
 A real 1.58-bit Ternary (**BitNet**) Mixture-of-Experts LLM running natively in pure 6502/6510 assembly on a **100% stock, unexpanded 64 KB Commodore 64 + standard 1541 floppy drive** — serving **640 distilled topics** from the 1982 ***Commodore 64 Programmer's Reference Guide*** and ***User's Guide*** across 16 on-disk specialist experts (`3,856` chapter-specialized output vocabulary slots), with **zero REU**, **zero expansion cartridges**, and **zero hardcoded keyword-to-topic lookup tables**.
 
----
 
 ## Features
 
@@ -18,7 +17,6 @@ A real 1.58-bit Ternary (**BitNet**) Mixture-of-Experts LLM running natively in 
 - **5-Row (40 px) Multicolor Plasma Sine-Wave GFX Ribbon:** 5-state VIC-II raster-split copperbar banner (`$D016` smooth scrolling, random direction reversals, zero sprites) revealing 8×8 C64 pixel-art motifs (`C=` logo, 6510 DIP chip, neural net, SID waves, 1541 disk) whenever the ribbon expands open.
 - **7-Track 6581 SID Soundtrack with Frame-Locked Disk-Load Audio:** 7 distinct dark/techy 64-step tracks spanning PWM chord arpeggios, delayed-vibrato minor-scale synth leads, 303 acid squelch, industrial Band-Pass rave, and slow half-time space dub (with per-song waveforms, LP/BP/LP+BP filter modes, per-note *Last Ninja*-style resonant filter envelopes, 2-bit packed Voice 3 drums, a true 7-song shuffle bag, a **music-only Song ID + 5-bar equalizer + custom Music Note ON/OFF icon**, and uninterrupted frame-locked playback during 1541 disk loads).
 
----
 
 ## How It Works (Adapting an LLM to a 1982 Stock 64 KB C64)
 
@@ -35,7 +33,6 @@ Instead, this project adapts the modern **Distilled Mixture-of-Experts (MoE)** a
 
 Every answer you see on screen really is generated token-by-token by integer matrix multiplications on the 6510 CPU.
 
----
 
 ### End-to-End Inference Pipeline on the C64
 
@@ -112,8 +109,6 @@ Every answer you see on screen really is generated token-by-token by integer mat
      - **Integer RMSNorm & Causal Self-Attention:** Precomputed lookup tables `SQ_DIV64`, `INV_RMS`, `EXP_LUT`, and `RECIP_LUT` (`$3580–$37FF`) plus a full **2.5 KB KV-cache** (`$BA00–$C3FF`) so prior tokens are never recomputed.
    - **Bit-for-bit integer equivalence:** The PyTorch reference integer simulator ([ref_c64_sim.py](python/ref_c64_sim.py)) and the 6502 engine in [llm.asm](c64/llm.asm) agree **640/640 (100.00%)** token-for-token.
 
----
-
 ### Training, Data Augmentation & Quality Control Workflow
 
 Because there is no hardcoded routing table on the C64, improving how the system understands natural phrasing follows a real tiny-LLM data-and-eval loop in [train_d64.py](python/train_d64.py) and [qc_eval.py](python/qc_eval.py):
@@ -138,8 +133,6 @@ Because there is no hardcoded routing table on the C64, improving how the system
 - **Not a General-Purpose Code Writer or Reasoning Engine:** Because question understanding runs inside a **6.2 KB / 12-neuron hashed bag-of-words router** (unordered word embeddings with shared hash buckets and no multi-step reasoning), it cannot synthesize arbitrary programs or solve open-ended compositional coding prompts (e.g., *"how to print numbers from 1 to 10"* or *"write a fizzbuzz in BASIC"*). In those cases, loose words and digits can collide with unrelated topics or trigger the 2-stage refusal gate (`I don't know that C64 topic.`).
 - **Fixed 640-Topic Knowledge Base:** Everything it knows comes from the 640 distilled PRG & User's Guide topics across `E00–E15` (press **`F3`** on the C64 to browse all 16 chapters). Out-of-domain questions are refused in RAM without disk access.
 
----
-
 ### Stock 64 KB C64 Memory Map (`$01 = $36`, BASIC ROM Banked Out)
 
 | Address Range | Size | Contents |
@@ -161,8 +154,6 @@ Because there is no hardcoded routing table on the C64, improving how the system
 | `$D000–$DFFF` | 4,096 B | VIC-II, SID 6581, Color RAM, CIA1/CIA2 I/O |
 | `$E000–$FFFF` | 8,192 B | Stock KERNAL ROM (1541 IEC `LOAD`, keyboard `GETIN`/`STOP`) |
 
----
-
 ## Demoscene UI, 5-Row GFX Scroller & 7-Track 6581 SID Engine
 
 - **5-Row (40 px tall) Twin-Interlocking 3D Plasma Sine-Wave GFX Ribbon ([make_demo_scroller.py](python/make_demo_scroller.py), [sid_music.asm](c64/sid_music.asm)):**
@@ -173,8 +164,6 @@ Because there is no hardcoded routing table on the C64, improving how the system
 - **7-Track 50 Hz PWM Chord-Arpeggio SID Engine ([sid_music.asm](c64/sid_music.asm), [sid_songs.inc](c64/sid_songs.inc), [sid_songs_extra.inc](c64/sid_songs_extra.inc)):**
   - **7 dark/techy 64-step compositions** (*1: 1982 Groove*, *2: Silicon Pulse*, *3: Night Grid*, *4: Dark Sector*, *5: Cyber Run*, *6: Starlight Grid*, *7: Root Access*) played via a true **7-song shuffle bag** (zero back-to-back repeats, hardware-timer seeded).
   - Features per-song 6581 waveforms (PWM Pulse, Sawtooth, Triangle, Saw+Pulse combined), per-song filter modes (LP, BP, LP+BP), 50 Hz 3-note chord arpeggios and delayed-vibrato melodic synth leads, per-note *Last Ninja*-style resonant filter cutoff envelopes, 2-bit packed Voice 3 Simmons Kick/Snare/Hi-Hat percussion, and **frame-locked music playback during 1541 disk loads** via a single lightweight bottom-border VIC-II raster IRQ (`$F8` in `sid_load_irq`, keeping exact PAL 50 Hz / NTSC 60 Hz tempo with zero speedup).
-
----
 
 ## Quick Start (Play in VICE)
 
@@ -200,8 +189,6 @@ make play-1541
 - **`↑` / `↓` (`CRSR UP` / `DOWN`)** — Cycle through your last **6 past questions** (recalled directly into the prompt so you can re-run or edit them)
 - **Single-drive mode (`#8` only):** If you only attach Side A to Drive `#8`, the app automatically prompts **`INSERT DISK SIDE B / A IN #8`** whenever you ask for a chapter on the other side (attach the other `.d64` via VICE's **File → Attach disk image → Drive 8** and press any key).
 
----
-
 ## Quality Control & Verification (`make qc` & VICE `x64sc`)
 
 | Metric / QC Suite | Result |
@@ -222,8 +209,6 @@ make play-1541
 | **Automated 640-Topic Fuzzer (`make audit`, 1,573)** | **`1,178/1,573 (74.9%)`**, `101` clean refusals (**`80.0%`** precision; `97.6%` casual, `96.6%` hex addrs) |
 | **VICE `x64sc` Verification** | **PASS** (Side A/B experts, Instant OOD Refusal, Live Disk Swap, Audio & UI) |
 
----
-
 ## Other LLMs for the Commodore 64
 
 Several other projects explore running real neural language models on Commodore 64 hardware, each making very different hardware vs. capability trade-offs:
@@ -241,8 +226,6 @@ Several other projects explore running real neural language models on Commodore 
 - **REU + Turbo Single Transformers** (*ReadyOS `C64PROGINFO`*, *Llama2.c64*, *zero-csharp*, *semu-c64*) keep a traditional multi-layer Transformer (`260K–390K` params) so the model attends directly across prompt tokens, at the cost of requiring 1–16 MB of REU expansion RAM (and either 64 MHz FPGA turbo or minutes per token at 1 MHz).
 - **Stock 64 KB Single Transformer** (*Soul Player C64*) stays strictly on an unmodified 1 MHz / 64 KB C64 with one end-to-end 2-layer int8 Transformer (~25K params), trading interactive speed (~60 s/token) and factual recall for pure single-model attention.
 - **Stock 64 KB Distilled BitNet MoE** *(this project)* stays strictly on an unmodified 1 MHz / 64 KB C64 + standard 1541 floppy and achieves **~2–4 s interactive factual answers at 1 MHz** by combining zero-multiply 1.58-bit ternary LUTs with 16 on-disk specialist BitNet experts — trading away compositional word-order reasoning via the 6.2 KB hashed bag-of-words router.
-
----
 
 ## Rebuilding From Scratch
 
