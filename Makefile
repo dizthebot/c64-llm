@@ -1,7 +1,7 @@
 PYTHON := .venv/bin/python
 VERSION := $(strip $(shell $(PYTHON) python/versioning.py))
 
-.PHONY: all scroller train export d64 qc test play play-1541 clean
+.PHONY: all scroller train export d64 qc audit test play play-1541 clean
 
 all: d64
 
@@ -21,6 +21,9 @@ d64:
 
 qc:
 	$(PYTHON) python/qc_eval.py
+
+audit:
+	$(PYTHON) python/audit_fuzzer.py
 
 test: d64
 	$(PYTHON) python/test_d64_vice.py

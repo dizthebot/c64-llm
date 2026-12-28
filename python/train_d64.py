@@ -16,8 +16,9 @@ import json
 import random
 import sys
 import time
+from collections import Counter
 from pathlib import Path
-from typing import Dict, List, Tuple
+from typing import Dict, List, Optional, Tuple
 
 import numpy as np
 import torch
@@ -271,10 +272,58 @@ def train_expert_bitnet(
 
 
 def expand_samples_2hash(
-    items: List[QAItem], bf: bytes, label_fn, is_router: bool = False
+    items: List[QAItem],
+    bf: bytes,
+    label_fn,
+    is_router: bool = False,
+    global_ans_df: Optional[Counter] = None,
 ) -> List[Tuple[List[int], int, bool]]:
     import re
     from collections import Counter
+    from d64_data.common import bloom_bit_indices, STOPWORDS
+
+    def _in_bloom(w: str) -> bool:
+        bits = bloom_bit_indices(w)
+        return all((bf[b >> 3] >> (b & 7)) & 1 for b in bits)
+
+    # Precompute document frequency of answer words across items if not supplied
+    if global_ans_df is None:
+        global_ans_df = Counter()
+        for it in items:
+            aws = {
+                w for w in tokenize_prompt_words(it.answer)
+                if len(w) >= 3 and w not in STOPWORDS and not w.isdigit() and _in_bloom(w)
+            }
+            for w in aws:
+                global_ans_df[w] += 1
+
+    COUNT_UNITS = {
+        "sprite": "sprites", "sprites": "sprites",
+        "color": "colors", "colors": "colors",
+        "voice": "voices", "voices": "voices",
+        "wave": "waveforms", "waves": "waveforms", "waveform": "waveforms", "waveforms": "waveforms",
+        "track": "tracks", "tracks": "tracks",
+        "sector": "sectors", "sectors": "sectors",
+        "block": "blocks", "blocks": "blocks",
+        "byte": "bytes", "bytes": "bytes",
+        "bit": "bits", "bits": "bits",
+        "cycle": "cycles", "cycles": "cycles",
+        "interrupt": "interrupts", "interrupts": "interrupts",
+        "register": "registers", "registers": "registers",
+        "timer": "timers", "timers": "timers",
+        "bank": "banks", "banks": "banks",
+        "pin": "pins", "pins": "pins",
+        "key": "keys", "keys": "keys",
+        "row": "rows", "rows": "rows",
+        "col": "columns", "column": "columns", "columns": "columns",
+        "pixel": "pixels", "pixels": "pixels",
+        "channel": "channels", "channels": "channels",
+        "port": "ports", "ports": "ports",
+        "kb": "kb",
+    }
+    count_re = re.compile(r"\b(\d+)\s+([a-z]+)\b")
+    SUBJ_SKIP = {"poke", "peek", "where", "what", "who", "how", "which", "when", "why", "many", "much"}
+
     out = []
     word_lbls: Dict[str, Counter] = {}
     SKIP_SINGLE = {
@@ -291,6 +340,15 @@ def expand_samples_2hash(
             and bool(re.search(r"(?:0\s+to\s+7|bit\s+n|sprite\s+n|\+2?n)", ans_lo))
             and it.name not in ("SPR_OVERVIEW", "SPR_MC_BITPAIRS")
         )
+        # Pick clean 1-2 word subject anchor for automatic answer-fact mining
+        subj = ""
+        for p in it.prompts:
+            sw = [w for w in tokenize_prompt_words(p) if not w.startswith("$") and not w.isdigit() and w not in SUBJ_SKIP]
+            if 1 <= len(sw) <= 3:
+                subj = " ".join(sw[:2])
+                break
+        prompt_word_set = {w for p in it.prompts for w in tokenize_prompt_words(p)}
+
         loc_aug_cnt = 0
         inst_aug_cnt = 0
         max_loc_aug = 1 if is_router else 2
@@ -351,6 +409,39 @@ def expand_samples_2hash(
                         break
                 if syn_added >= 2:
                     break
+
+        # Automatic Answer-Fact Mining across ALL 640 topics (no whack-a-mole!):
+        #   (1) Answer count facts: "<N> <unit>" -> "how many <unit> <subject>"
+        if subj:
+            cnt_added = 0
+            max_cnt = 1 if is_router else 2
+            seen_units = set()
+            for num, raw_u in count_re.findall(ans_lo):
+                if raw_u not in COUNT_UNITS or int(num) < 2:
+                    continue
+                if raw_u in ("bit", "bits") and f"bit {num}" in ans_lo:
+                    continue
+                u_pl = COUNT_UNITS[raw_u]
+                if u_pl in seen_units or not _in_bloom(u_pl):
+                    continue
+                seen_units.add(u_pl)
+                q_cnt = f"how many {u_pl} {subj}" if u_pl not in subj else f"how many {subj}"
+                out.append((encode_prompt_2hash(q_cnt, bf), lbl, False))
+                cnt_added += 1
+                if cnt_added >= max_cnt:
+                    break
+
+            #   (2) Distinctive high-IDF answer words -> "<subject> <ans_word>" (Sub-Encoders only!)
+            if not is_router:
+                ans_cands = [
+                    w for w in dict.fromkeys(tokenize_prompt_words(it.answer))
+                    if len(w) >= 3 and w not in STOPWORDS and w not in prompt_word_set
+                    and not w.isdigit() and not w.startswith("$")
+                    and _in_bloom(w) and 1 <= global_ans_df[w] <= 18
+                ]
+                ans_cands.sort(key=lambda w: global_ans_df[w])
+                for aw in ans_cands[:3]:
+                    out.append((encode_prompt_2hash(f"{subj} {aw}", bf), lbl, False))
     # Auto-add single-word (k=1) samples for:
     #   (a) 100% unambiguous single-class words, AND
     #   (b) ALL C64 hex ($xxxx) & 3-5 digit decimal POKE/memory addresses (53280, 54296, 646, $ffe4...)!
@@ -388,6 +479,18 @@ def main() -> None:
     (out_dir / "known_words.json").write_text(json.dumps(known_words, indent=2))
     print(f"Loaded {len(all_items)} topics across {NUM_EXPERTS} experts | 4KB Bloom Filter covers 100% ({len(known_words)} words)!", flush=True)
 
+    # Precompute global document frequency of answer content words across ALL 640 topics
+    from d64_data.common import bloom_bit_indices, STOPWORDS
+    global_ans_df: Counter = Counter()
+    for it in all_items:
+        aws = {
+            w for w in tokenize_prompt_words(it.answer)
+            if len(w) >= 3 and w not in STOPWORDS and not w.isdigit()
+            and all((bf[b >> 3] >> (b & 7)) & 1 for b in bloom_bit_indices(w))
+        }
+        for w in aws:
+            global_ans_df[w] += 1
+
     only_experts = None
     if "--experts" in sys.argv:
         arg = sys.argv[sys.argv.index("--experts") + 1]
@@ -396,7 +499,7 @@ def main() -> None:
     # 1. Train Always-Resident Top-Level 16-Chapter Neural MoE Router (1024 -> 12 -> 17 int4/int8 = 6.2 KB!)
     if "--skip-router" not in sys.argv and only_experts is None:
         print(f"\n=== 1. TRAINING TOP-LEVEL 16-CHAPTER NEURAL MoE ROUTER ({ROUTER_VOCAB}->{ROUTER_DH}->17 int4/int8) ===", flush=True)
-        r_samples = expand_samples_2hash(all_items, bf, lambda _, it: it.ch, is_router=True)
+        r_samples = expand_samples_2hash(all_items, bf, lambda _, it: it.ch, is_router=True, global_ans_df=global_ans_df)
         for _ in range(100):
             r_samples.append(([IN_UNK], REFUSAL_CLASS, False))
             r_samples.append(([IN_UNK, IN_UNK], REFUSAL_CLASS, False))
@@ -462,7 +565,7 @@ def main() -> None:
         ]
         (out_dir / f"concepts_e{ch:02d}.json").write_text(json.dumps(meta, indent=2))
 
-        sub_samples = expand_samples_2hash(ch_items, bf, lambda idx, _: idx)
+        sub_samples = expand_samples_2hash(ch_items, bf, lambda idx, _: idx, global_ans_df=global_ans_df)
         sub_d, sok, stot = train_int4_classifier(
             sub_samples, n_classes=TOPICS_PER_EXPERT, d_h=12, vocab_size=SUB_VOCAB, epochs=400, seed=100 + ch
         )
