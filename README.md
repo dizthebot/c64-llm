@@ -224,6 +224,26 @@ make play-1541
 
 ---
 
+## Other LLMs for the Commodore 64
+
+Several other projects explore running real neural language models on Commodore 64 hardware, each making very different hardware vs. capability trade-offs:
+
+| Project | Hardware Required | Architecture | Speed & Trade-Off |
+|---|---|---|---|
+| **[C64 PROGRAMMER'S LLM](https://github.com/ediril/c64-llm)** *(this repo)* | **Stock 1 MHz / 64 KB C64** + 1541 floppy (zero REU, zero turbo) | 16-Expert MoE: 6.2 KB hashed BoW Router + 16 on-disk 1.58-bit Ternary BitNets (`L=1, d=32, h=2, d_ff=224`) | **~2–4 s per answer at 1 MHz** (cached chapter), 640/640 factual C64 reference answers + GFX/SID; no word-order/compositional reasoning due to the 6.2 KB BoW router |
+| **[ReadyOS C64 LLM (`Tiny 2.1` / `C64PROGINFO`)](https://readyos-c64.github.io/UltimateExperiments/tiny21/)** | **C64 Ultimate @ 64 MHz Turbo + 1–16 MB REU** (or VICE/REU) | Single 4-layer int8 char-level Transformer (`d=96, h=4, d_ff=256`, 97-char vocab, ~390 KB weights + REU KV cache) in 6502 assembly | **~31–32 s per answer at 64 MHz** (~34 min at stock 1 MHz); full 4-layer attention over prompt chars handles word order & richer Q&A, but requires REU + 64 MHz turbo |
+| **[Soul Player C64](https://github.com/gizmo64k/soulplayer-c64)** | **Stock 1 MHz / 64 KB C64** + 1541 floppy (no REU) | Single 2-layer int8 decoder-only Transformer (~25K params, `d=32, h=4, d_ff=64`) in 6502 assembly | **~60 s per token at 1 MHz**; authentic end-to-end int8 Transformer on unmodified hardware, with experimental tiny-LM chatbot output rather than factual reference Q&A |
+| **[Llama2.c64](https://github.com/ytmytm/llama2.c64)** | C64 + **2 MB REU** (`oscar64` C port; VICE `-warp` or turbo recommended) | Port of Karpathy's `llama2.c` running `stories260K` (260K params) streamed from REU | ~8 min/token at 1 MHz; generates short TinyStories continuations (story completion rather than Q&A/chat), requiring a 2 MB REU |
+| **[F# `stories260K` (`zero-csharp`)](https://github.com/OnurGumus/zero-csharp)** | C64 + **2 MB REU** | F# ahead-of-time compiled directly to native 6502 (no .NET runtime) running int8 `stories260K` | ~1 token/min at 1 MHz; faster int8 TinyStories generation than C ports, still requires a 2 MB REU |
+| **[`semu-c64`](https://github.com/trholding/semu-c64)** | C64 + **2 MB REU** | Bare-metal RISC-V emulator (`semu`) running single-file `llama2.c` (`L2E`) binaries out of REU | Demonstrates running unmodified RISC-V LLM binaries on a C64 via emulation + REU rather than native 6502 inference |
+
+**How the approaches compare:** Running neural language models on a 1982 8-bit machine forces a sharp three-way trade-off between **stock hardware**, **interactive speed at 1 MHz**, and **full multi-layer attention over the prompt**:
+- **REU + Turbo Single Transformers** (*ReadyOS `C64PROGINFO`*, *Llama2.c64*, *zero-csharp*, *semu-c64*) keep a traditional multi-layer Transformer (`260K–390K` params) so the model attends directly across prompt tokens, at the cost of requiring 1–16 MB of REU expansion RAM (and either 64 MHz FPGA turbo or minutes per token at 1 MHz).
+- **Stock 64 KB Single Transformer** (*Soul Player C64*) stays strictly on an unmodified 1 MHz / 64 KB C64 with one end-to-end 2-layer int8 Transformer (~25K params), trading interactive speed (~60 s/token) and factual recall for pure single-model attention.
+- **Stock 64 KB Distilled BitNet MoE** *(this project)* stays strictly on an unmodified 1 MHz / 64 KB C64 + standard 1541 floppy and achieves **~2–4 s interactive factual answers at 1 MHz** by combining zero-multiply 1.58-bit ternary LUTs with 16 on-disk specialist BitNet experts — trading away compositional word-order reasoning via the 6.2 KB hashed bag-of-words router.
+
+---
+
 ## Rebuilding From Scratch
 
 Requires Python 3.10+ (PyTorch & NumPy in `.venv`), `64tass`, and VICE (`x64sc`):
