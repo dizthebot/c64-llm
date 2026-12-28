@@ -17,6 +17,29 @@ A real 1.58-bit Ternary (**BitNet**) Mixture-of-Experts LLM running natively in 
 - **5-Row (40 px) Multicolor Plasma Sine-Wave GFX Ribbon:** 5-state VIC-II raster-split copperbar banner (`$D016` smooth scrolling, random direction reversals, zero sprites) revealing 8×8 C64 pixel-art motifs (`C=` logo, 6510 DIP chip, neural net, SID waves, 1541 disk) whenever the ribbon expands open.
 - **7-Track 6581 SID Soundtrack with Frame-Locked Disk-Load Audio:** 7 distinct dark/techy 64-step tracks spanning PWM chord arpeggios, delayed-vibrato minor-scale synth leads, 303 acid squelch, industrial Band-Pass rave, and slow half-time space dub (with per-song waveforms, LP/BP/LP+BP filter modes, per-note *Last Ninja*-style resonant filter envelopes, 2-bit packed Voice 3 drums, a true 7-song shuffle bag, a **music-only Song ID + 5-bar equalizer + custom Music Note ON/OFF icon**, and uninterrupted frame-locked playback during 1541 disk loads).
 
+## Quick Start (Play in VICE)
+
+Requires VICE (`x64sc`, VICE's cycle-exact C64 core):
+
+```bash
+# Play with instant virtual drives (Side A in #8, Side B in #9 — zero disk swapping!):
+make play
+
+# Play with authentic cycle-exact 1541-II True Drive Emulation (Side A in #8, Side B in #9):
+make play-1541
+```
+
+### Controls
+
+- **Type any free-form C64 question (up to 68 chars across 2 lines) + `RETURN`** — e.g.:
+  - *Side A:* `who created c64`, `how many interrupts are there`, `what does lda do`, `how does rts work`, `where is char memory`, `how do i move sprite 2`, `how many sprites`, `where is sid volume register`
+  - *Side B:* `what is chrout`, `how does a for loop work`, `what is mid$`, `which chip controls the joystick`, `what is poke 53280`, `what is $0001`, `1541 bam track 18`, `how to open top and bottom borders`
+- **`F1` (`MUSIC`)** — Mute / unmute 3-voice 50 Hz C64 SID music at any time (even mid-stream; equalizer drops flat and note icon slashes red when muted)
+- **`F3` (`TOPICS`)** — Browse all **16 chapters / 640 topics** (press `F3` again to toggle Page 1 / Page 2)
+- **`F7` (`RAND ?`)** — Ask a random 1982 *Programmer's Reference Guide* question
+- **`ESC` (`RUN/STOP` on C64)** — Interrupt thinking or streaming mid-answer (keeps the partial response on screen until your next question starts, and resets the prompt cleanly; also clears the current typed prompt)
+- **`↑` / `↓` (`CRSR UP` / `DOWN`)** — Cycle through your last **6 past questions** (recalled directly into the prompt so you can re-run or edit them)
+- **Single-drive mode (`#8` only):** If you only attach Side A to Drive `#8`, the app automatically prompts **`INSERT DISK SIDE B / A IN #8`** whenever you ask for a chapter on the other side (attach the other `.d64` via VICE's **File → Attach disk image → Drive 8** and press any key).
 
 ## How It Works (Adapting an LLM to a 1982 Stock 64 KB C64)
 
@@ -133,6 +156,24 @@ Because there is no hardcoded routing table on the C64, improving how the system
 - **Not a General-Purpose Code Writer or Reasoning Engine:** Because question understanding runs inside a **6.2 KB / 12-neuron hashed bag-of-words router** (unordered word embeddings with shared hash buckets and no multi-step reasoning), it cannot synthesize arbitrary programs or solve open-ended compositional coding prompts (e.g., *"how to print numbers from 1 to 10"* or *"write a fizzbuzz in BASIC"*). In those cases, loose words and digits can collide with unrelated topics or trigger the 2-stage refusal gate (`I don't know that C64 topic.`).
 - **Fixed 640-Topic Knowledge Base:** Everything it knows comes from the 640 distilled PRG & User's Guide topics across `E00–E15` (press **`F3`** on the C64 to browse all 16 chapters). Out-of-domain questions are refused in RAM without disk access.
 
+### Other LLMs for the Commodore 64
+
+Several other projects explore running real neural language models on Commodore 64 hardware, each making very different hardware vs. capability trade-offs:
+
+| Project | Hardware Required | Architecture | Speed & Trade-Off |
+|---|---|---|---|
+| **[C64 PROGRAMMER'S LLM](https://github.com/ediril/c64-llm)** *(this repo)* | **Stock 1 MHz / 64 KB C64** + 1541 floppy (zero REU, zero turbo) | 16-Expert MoE: 6.2 KB hashed BoW Router + 16 on-disk 1.58-bit Ternary BitNets (`L=1, d=32, h=2, d_ff=224`) | **~2–4 s per answer at 1 MHz** (cached chapter), 640/640 factual C64 reference answers + GFX/SID; no word-order/compositional reasoning due to the 6.2 KB BoW router |
+| **[ReadyOS C64 LLM (`Tiny 2.1` / `C64PROGINFO`)](https://readyos-c64.github.io/UltimateExperiments/tiny21/)** | **C64 Ultimate @ 64 MHz Turbo + 1–16 MB REU** (or VICE/REU) | Single 4-layer int8 char-level Transformer (`d=96, h=4, d_ff=256`, 97-char vocab, ~390 KB weights + REU KV cache) in 6502 assembly | **~31–32 s per answer at 64 MHz** (~34 min at stock 1 MHz); full 4-layer attention over prompt chars handles word order & richer Q&A, but requires REU + 64 MHz turbo |
+| **[Soul Player C64](https://github.com/gizmo64k/soulplayer-c64)** | **Stock 1 MHz / 64 KB C64** + 1541 floppy (no REU) | Single 2-layer int8 decoder-only Transformer (~25K params, `d=32, h=4, d_ff=64`) in 6502 assembly | **~60 s per token at 1 MHz**; authentic end-to-end int8 Transformer on unmodified hardware, with experimental tiny-LM chatbot output rather than factual reference Q&A |
+| **[Llama2.c64](https://github.com/ytmytm/llama2.c64)** | C64 + **2 MB REU** (`oscar64` C port; VICE `-warp` or turbo recommended) | Port of Karpathy's `llama2.c` running `stories260K` (260K params) streamed from REU | ~8 min/token at 1 MHz; generates short TinyStories continuations (story completion rather than Q&A/chat), requiring a 2 MB REU |
+| **[F# `stories260K` (`zero-csharp`)](https://github.com/OnurGumus/zero-csharp)** | C64 + **2 MB REU** | F# ahead-of-time compiled directly to native 6502 (no .NET runtime) running int8 `stories260K` | ~1 token/min at 1 MHz; faster int8 TinyStories generation than C ports, still requires a 2 MB REU |
+| **[`semu-c64`](https://github.com/trholding/semu-c64)** | C64 + **2 MB REU** | Bare-metal RISC-V emulator (`semu`) running single-file `llama2.c` (`L2E`) binaries out of REU | Demonstrates running unmodified RISC-V LLM binaries on a C64 via emulation + REU rather than native 6502 inference |
+
+**How the approaches compare:** Running neural language models on a 1982 8-bit machine forces a sharp three-way trade-off between **stock hardware**, **interactive speed at 1 MHz**, and **full multi-layer attention over the prompt**:
+- **REU + Turbo Single Transformers** (*ReadyOS `C64PROGINFO`*, *Llama2.c64*, *zero-csharp*, *semu-c64*) keep a traditional multi-layer Transformer (`260K–390K` params) so the model attends directly across prompt tokens, at the cost of requiring 1–16 MB of REU expansion RAM (and either 64 MHz FPGA turbo or minutes per token at 1 MHz).
+- **Stock 64 KB Single Transformer** (*Soul Player C64*) stays strictly on an unmodified 1 MHz / 64 KB C64 with one end-to-end 2-layer int8 Transformer (~25K params), trading interactive speed (~60 s/token) and factual recall for pure single-model attention.
+- **Stock 64 KB Distilled BitNet MoE** *(this project)* stays strictly on an unmodified 1 MHz / 64 KB C64 + standard 1541 floppy and achieves **~2–4 s interactive factual answers at 1 MHz** by combining zero-multiply 1.58-bit ternary LUTs with 16 on-disk specialist BitNet experts — trading away compositional word-order reasoning via the 6.2 KB hashed bag-of-words router.
+
 ### Stock 64 KB C64 Memory Map (`$01 = $36`, BASIC ROM Banked Out)
 
 | Address Range | Size | Contents |
@@ -165,30 +206,6 @@ Because there is no hardcoded routing table on the C64, improving how the system
   - **7 dark/techy 64-step compositions** (*1: 1982 Groove*, *2: Silicon Pulse*, *3: Night Grid*, *4: Dark Sector*, *5: Cyber Run*, *6: Starlight Grid*, *7: Root Access*) played via a true **7-song shuffle bag** (zero back-to-back repeats, hardware-timer seeded).
   - Features per-song 6581 waveforms (PWM Pulse, Sawtooth, Triangle, Saw+Pulse combined), per-song filter modes (LP, BP, LP+BP), 50 Hz 3-note chord arpeggios and delayed-vibrato melodic synth leads, per-note *Last Ninja*-style resonant filter cutoff envelopes, 2-bit packed Voice 3 Simmons Kick/Snare/Hi-Hat percussion, and **frame-locked music playback during 1541 disk loads** via a single lightweight bottom-border VIC-II raster IRQ (`$F8` in `sid_load_irq`, keeping exact PAL 50 Hz / NTSC 60 Hz tempo with zero speedup).
 
-## Quick Start (Play in VICE)
-
-Requires VICE (`x64sc`, VICE's cycle-exact C64 core):
-
-```bash
-# Play with instant virtual drives (Side A in #8, Side B in #9 — zero disk swapping!):
-make play
-
-# Play with authentic cycle-exact 1541-II True Drive Emulation (Side A in #8, Side B in #9):
-make play-1541
-```
-
-### Controls
-
-- **Type any free-form C64 question (up to 68 chars across 2 lines) + `RETURN`** — e.g.:
-  - *Side A:* `who created c64`, `how many interrupts are there`, `what does lda do`, `how does rts work`, `where is char memory`, `how do i move sprite 2`, `how many sprites`, `where is sid volume register`
-  - *Side B:* `what is chrout`, `how does a for loop work`, `what is mid$`, `which chip controls the joystick`, `what is poke 53280`, `what is $0001`, `1541 bam track 18`, `how to open top and bottom borders`
-- **`F1` (`MUSIC`)** — Mute / unmute 3-voice 50 Hz C64 SID music at any time (even mid-stream; equalizer drops flat and note icon slashes red when muted)
-- **`F3` (`TOPICS`)** — Browse all **16 chapters / 640 topics** (press `F3` again to toggle Page 1 / Page 2)
-- **`F7` (`RAND ?`)** — Ask a random 1982 *Programmer's Reference Guide* question
-- **`ESC` (`RUN/STOP` on C64)** — Interrupt thinking or streaming mid-answer (keeps the partial response on screen until your next question starts, and resets the prompt cleanly; also clears the current typed prompt)
-- **`↑` / `↓` (`CRSR UP` / `DOWN`)** — Cycle through your last **6 past questions** (recalled directly into the prompt so you can re-run or edit them)
-- **Single-drive mode (`#8` only):** If you only attach Side A to Drive `#8`, the app automatically prompts **`INSERT DISK SIDE B / A IN #8`** whenever you ask for a chapter on the other side (attach the other `.d64` via VICE's **File → Attach disk image → Drive 8** and press any key).
-
 ## Quality Control & Verification (`make qc` & VICE `x64sc`)
 
 | Metric / QC Suite | Result |
@@ -208,24 +225,6 @@ make play-1541
 | **9. Cross-Chapter Duplicate Hygiene** | **`0 conflicts (PASS)`** |
 | **Automated 640-Topic Fuzzer (`make audit`, 1,573)** | **`1,178/1,573 (74.9%)`**, `101` clean refusals (**`80.0%`** precision; `97.6%` casual, `96.6%` hex addrs) |
 | **VICE `x64sc` Verification** | **PASS** (Side A/B experts, Instant OOD Refusal, Live Disk Swap, Audio & UI) |
-
-## Other LLMs for the Commodore 64
-
-Several other projects explore running real neural language models on Commodore 64 hardware, each making very different hardware vs. capability trade-offs:
-
-| Project | Hardware Required | Architecture | Speed & Trade-Off |
-|---|---|---|---|
-| **[C64 PROGRAMMER'S LLM](https://github.com/ediril/c64-llm)** *(this repo)* | **Stock 1 MHz / 64 KB C64** + 1541 floppy (zero REU, zero turbo) | 16-Expert MoE: 6.2 KB hashed BoW Router + 16 on-disk 1.58-bit Ternary BitNets (`L=1, d=32, h=2, d_ff=224`) | **~2–4 s per answer at 1 MHz** (cached chapter), 640/640 factual C64 reference answers + GFX/SID; no word-order/compositional reasoning due to the 6.2 KB BoW router |
-| **[ReadyOS C64 LLM (`Tiny 2.1` / `C64PROGINFO`)](https://readyos-c64.github.io/UltimateExperiments/tiny21/)** | **C64 Ultimate @ 64 MHz Turbo + 1–16 MB REU** (or VICE/REU) | Single 4-layer int8 char-level Transformer (`d=96, h=4, d_ff=256`, 97-char vocab, ~390 KB weights + REU KV cache) in 6502 assembly | **~31–32 s per answer at 64 MHz** (~34 min at stock 1 MHz); full 4-layer attention over prompt chars handles word order & richer Q&A, but requires REU + 64 MHz turbo |
-| **[Soul Player C64](https://github.com/gizmo64k/soulplayer-c64)** | **Stock 1 MHz / 64 KB C64** + 1541 floppy (no REU) | Single 2-layer int8 decoder-only Transformer (~25K params, `d=32, h=4, d_ff=64`) in 6502 assembly | **~60 s per token at 1 MHz**; authentic end-to-end int8 Transformer on unmodified hardware, with experimental tiny-LM chatbot output rather than factual reference Q&A |
-| **[Llama2.c64](https://github.com/ytmytm/llama2.c64)** | C64 + **2 MB REU** (`oscar64` C port; VICE `-warp` or turbo recommended) | Port of Karpathy's `llama2.c` running `stories260K` (260K params) streamed from REU | ~8 min/token at 1 MHz; generates short TinyStories continuations (story completion rather than Q&A/chat), requiring a 2 MB REU |
-| **[F# `stories260K` (`zero-csharp`)](https://github.com/OnurGumus/zero-csharp)** | C64 + **2 MB REU** | F# ahead-of-time compiled directly to native 6502 (no .NET runtime) running int8 `stories260K` | ~1 token/min at 1 MHz; faster int8 TinyStories generation than C ports, still requires a 2 MB REU |
-| **[`semu-c64`](https://github.com/trholding/semu-c64)** | C64 + **2 MB REU** | Bare-metal RISC-V emulator (`semu`) running single-file `llama2.c` (`L2E`) binaries out of REU | Demonstrates running unmodified RISC-V LLM binaries on a C64 via emulation + REU rather than native 6502 inference |
-
-**How the approaches compare:** Running neural language models on a 1982 8-bit machine forces a sharp three-way trade-off between **stock hardware**, **interactive speed at 1 MHz**, and **full multi-layer attention over the prompt**:
-- **REU + Turbo Single Transformers** (*ReadyOS `C64PROGINFO`*, *Llama2.c64*, *zero-csharp*, *semu-c64*) keep a traditional multi-layer Transformer (`260K–390K` params) so the model attends directly across prompt tokens, at the cost of requiring 1–16 MB of REU expansion RAM (and either 64 MHz FPGA turbo or minutes per token at 1 MHz).
-- **Stock 64 KB Single Transformer** (*Soul Player C64*) stays strictly on an unmodified 1 MHz / 64 KB C64 with one end-to-end 2-layer int8 Transformer (~25K params), trading interactive speed (~60 s/token) and factual recall for pure single-model attention.
-- **Stock 64 KB Distilled BitNet MoE** *(this project)* stays strictly on an unmodified 1 MHz / 64 KB C64 + standard 1541 floppy and achieves **~2–4 s interactive factual answers at 1 MHz** by combining zero-multiply 1.58-bit ternary LUTs with 16 on-disk specialist BitNet experts — trading away compositional word-order reasoning via the 6.2 KB hashed bag-of-words router.
 
 ## Rebuilding From Scratch
 
