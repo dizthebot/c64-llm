@@ -1,7 +1,7 @@
 PYTHON := .venv/bin/python
 VERSION := $(strip $(shell $(PYTHON) python/versioning.py))
 
-.PHONY: all scroller train export d64 qc audit test play play-1541 clean
+.PHONY: all scroller train export d64 qc audit test release play play-1541 clean
 
 all: d64
 
@@ -27,6 +27,9 @@ audit:
 
 test: d64
 	$(PYTHON) python/test_d64_vice.py
+
+release: d64
+	$(PYTHON) python/make_release.py
 
 # Play Double-Sided 1541 Edition (640 Topics!) with Side A in #8 & Side B in #9 (zero disk swapping, instant load!)
 play:
