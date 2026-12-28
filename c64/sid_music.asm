@@ -734,6 +734,14 @@ _eq_id_st:
 
     ldx #4
 _eq_lp:
+    ; When music is muted or resting, always keep equalizer completely flat & still!
+    lda sid_muted
+    ora sid_resting
+    beq _eq_active
+    ldy #0
+    lda #COL_DGRAY
+    jmp _eq_draw
+_eq_active:
     ; Combine live SID filter/arp + frame_tick (+ boost when eq_thinking != 0!)
     txa
     asl
@@ -745,14 +753,6 @@ _eq_lp:
     tay
     lda eq_thinking
     bne _eq_neural
-    ; When music is muted or resting, drop completely flat & still (visual SID OFF!)
-    lda sid_muted
-    ora sid_resting
-    beq _eq_music
-    ldy #0
-    lda #COL_DGRAY
-    jmp _eq_draw
-_eq_music:
     lda EQ_BAR_COLS,y
     jmp _eq_draw
 _eq_neural:
