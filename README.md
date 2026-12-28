@@ -223,7 +223,8 @@ make scroller   # Generate 5-row (40px) plasma sine wave & pixel-art GFX ribbon 
 make train      # Train 16-chapter Router + 16 Specialist Sub-Encoders & BitNets (640 topics)
 make export     # Export 6502 binary weights/LUTs & build Side A/B .d64 + .vfl fliplist
 make d64        # Assemble build/c64prg_d64.prg (auto-versioned via git) & rebuild Side A/B .d64
-make qc         # Run the full 8-suite blind, OOD, typo, adversarial & numbered-object QC benchmark
+make qc         # Run the full 9-suite blind, OOD, typo, adversarial & duplicate-hygiene QC
+make audit      # Run the 1,573-probe automated 640-topic answer-derived stress fuzzer
 make test       # Run automated cycle-exact VICE x64sc + 1541-II Side A/B verification
 ```
 

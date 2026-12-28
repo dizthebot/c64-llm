@@ -410,11 +410,12 @@ def expand_samples_2hash(
                 if syn_added >= 2:
                     break
 
-        # Automatic Answer-Fact Mining across ALL 640 topics (no whack-a-mole!):
+        # Automatic Answer-Fact Mining across ALL 640 topics (Sub-Encoders only -> zero Router dilution!):
         #   (1) Answer count facts: "<N> <unit>" -> "how many <unit> <subject>"
-        if subj:
+        #   (2) Distinctive high-IDF answer words -> "<subject> <ans_word>"
+        if subj and not is_router:
             cnt_added = 0
-            max_cnt = 1 if is_router else 2
+            max_cnt = 2
             seen_units = set()
             for num, raw_u in count_re.findall(ans_lo):
                 if raw_u not in COUNT_UNITS or int(num) < 2:
@@ -431,17 +432,15 @@ def expand_samples_2hash(
                 if cnt_added >= max_cnt:
                     break
 
-            #   (2) Distinctive high-IDF answer words -> "<subject> <ans_word>" (Sub-Encoders only!)
-            if not is_router:
-                ans_cands = [
-                    w for w in dict.fromkeys(tokenize_prompt_words(it.answer))
-                    if len(w) >= 3 and w not in STOPWORDS and w not in prompt_word_set
-                    and not w.isdigit() and not w.startswith("$")
-                    and _in_bloom(w) and 1 <= global_ans_df[w] <= 18
-                ]
-                ans_cands.sort(key=lambda w: global_ans_df[w])
-                for aw in ans_cands[:3]:
-                    out.append((encode_prompt_2hash(f"{subj} {aw}", bf), lbl, False))
+            ans_cands = [
+                w for w in dict.fromkeys(tokenize_prompt_words(it.answer))
+                if len(w) >= 3 and w not in STOPWORDS and w not in prompt_word_set
+                and not w.isdigit() and not w.startswith("$")
+                and _in_bloom(w) and 1 <= global_ans_df[w] <= 18
+            ]
+            ans_cands.sort(key=lambda w: global_ans_df[w])
+            for aw in ans_cands[:3]:
+                out.append((encode_prompt_2hash(f"{subj} {aw}", bf), lbl, False))
     # Auto-add single-word (k=1) samples for:
     #   (a) 100% unambiguous single-class words, AND
     #   (b) ALL C64 hex ($xxxx) & 3-5 digit decimal POKE/memory addresses (53280, 54296, 646, $ffe4...)!
