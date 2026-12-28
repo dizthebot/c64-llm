@@ -319,6 +319,8 @@ ITEMS: List[QAItem] = [
         prompts=[
             "c64 screen resolution",
             "40x25 text screen",
+            "how many columns on c64 screen",
+            "how many rows on c64 screen",
             "default c64 display",
             "c64 screen ram address",
             "320x200 c64 screen",
@@ -531,6 +533,7 @@ ITEMS: List[QAItem] = [
             "c64 cpu",
             "what is 6510",
             "what cpu does c64 have",
+            "how many bits is the 6510",
             "mos 6510 cpu specs",
             "who made mos 6510",
             "6510 vs 6502 difference",

@@ -1825,6 +1825,7 @@ ITEMS: List[QAItem] = [
             "badline 40 cycle timing",
             "vicii steals 40 cpu cycles",
             "how many cycles per pal ntsc scanline",
+            "how many cycles per scanline",
             "cycle budget on badlines",
             "63 cycles pal 65 cycles ntsc",
         ],

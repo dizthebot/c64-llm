@@ -355,6 +355,7 @@ ITEMS: List[QAItem] = [
         [
             "sprite pixel size", "24x21 vs 12x21 sprite", "hires vs multicolor sprite size",
             "how big is a c64 sprite", "sprite resolution",
+            "how many colors do sprites have", "how many colors per sprite",
         ],
         "HiRes sprites are 24x21 pixels (1 color + transparent); multicolor sprites are 12x21 (3 color + transparent).",
     ),
@@ -588,7 +589,7 @@ ITEMS: List[QAItem] = [
         5, "SPR_MUX_LIMIT",
         [
             "max sprites per scanline", "8 sprites per line limit", "sprite flicker multiplexer",
-            "9 sprites on one line", "horizontal sprite limit",
+            "9 sprites on one line", "horizontal sprite limit", "how many sprites per line",
         ],
         "VICII draws at most 8 sprites on a raster line; a 9th sprite on the line flickers.",
     ),
@@ -675,6 +676,7 @@ ITEMS: List[QAItem] = [
             "sid", "sound", "voices", "$d400", "what is sid", "what is 6581", "how many channels sid",
             "how many voices sid", "sid sound chip overview", "what is $d400 54272",
             "which chip makes sound", "what audio chip does c64 use",
+            "how many waveforms does sid have",
         ],
         "6581 SID by Bob Yannes at $D400 (54272) has 3 voices, 4 waves, ADSR, and analog filter.",
     ),
