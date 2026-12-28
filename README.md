@@ -1,12 +1,12 @@
-# C64 PROGRAMMER'S LLM — 1.58-Bit Neural Reference Guide for Stock 64 KB C64 + 1541
+# C64 PROGRAMMER'S LLM: 1.58-Bit Neural Reference Guide for Stock 64 KB C64 + 1541
 
-A real 1.58-bit Ternary (**BitNet**) Mixture-of-Experts LLM running natively in pure 6502/6510 assembly on a **100% stock, unexpanded 64 KB Commodore 64 + standard 1541 floppy drive** — serving **640 distilled topics** from the 1982 ***Commodore 64 Programmer's Reference Guide*** and ***User's Guide*** across 16 on-disk specialist experts (`3,856` chapter-specialized output vocabulary slots), with **zero REU**, **zero expansion cartridges**, and **zero hardcoded keyword-to-topic lookup tables**.
+A real 1.58-bit Ternary (**BitNet**) Mixture-of-Experts LLM running natively in pure 6502/6510 assembly on a **100% stock, unexpanded 64 KB Commodore 64 + standard 1541 floppy drive**. It serves **640 distilled topics** from the 1982 ***Commodore 64 Programmer's Reference Guide*** and ***User's Guide*** across 16 on-disk specialist experts (`3,856` chapter-specialized output vocabulary slots), with **zero REU**, **zero expansion cartridges**, and **zero hardcoded keyword-to-topic lookup tables**.
 
 
 ## Features
 
 - **100% Stock 64 KB C64 + Standard 1541 Floppy:** Runs on a completely unexpanded breadbin or C64C (zero REU, zero accelerator, zero expansion cartridge), packaged on a single **double-sided 1541 disk** (Side A + Side B) with automatic single-drive swap prompts (`#8`) or zero-swap dual-drive support (`#8` + `#9`).
-- **640 Topics Across 16 On-Disk BitNet Specialist Experts (`E00–E15`):** Covers C64 architecture, MOS 6510 core & full opcode set, VIC-II graphics, hardware sprites, 6581/8580 SID sound, BASIC V2 commands & functions, KERNAL jump table, CIA 6526 timers/I/O, 1541 disk & tape, Zero Page & full memory map/POKEs, hardware ports/pinouts, and demoscene tricks — verified **640/640 bit-exact** between PyTorch integer math and 6502 execution.
+- **640 Topics Across 16 On-Disk BitNet Specialist Experts (`E00–E15`):** Covers C64 architecture, MOS 6510 core & full opcode set, VIC-II graphics, hardware sprites, 6581/8580 SID sound, BASIC V2 commands & functions, KERNAL jump table, CIA 6526 timers/I/O, 1541 disk & tape, Zero Page & full memory map/POKEs, hardware ports/pinouts, and demoscene tricks, verified **640/640 bit-exact** between PyTorch integer math and 6502 execution.
 - **Free-Form Natural Language + Selective Typo Recovery:** Understands everyday phrasings, synonyms, raw decimal/hex addresses (`53280`, `$D418`, `$FFE4`), and arbitrary numbered sprites (`0..7`), with a **4 KB Bloom filter** (2,027 C64 words), plural stemming, and **1-edit programming typo recovery** (`memoy`, `regiters`, `sprtes`, `interupts`, `prnit`).
 - **2-Stage Refusal Gate (Zero Disk Seek on OOD):** Catches unrecognized words (`Unknown word: "<word>".`) and low-confidence / low-margin out-of-scope queries (`I don't know that C64 topic.`) via Stage 0 unknown-word + Stage 1 Router + Stage 2 Sub-Encoder gates (`24/24 = 100%` OOD refusal).
 - **Interactive Hacker Terminal UX:**
@@ -22,7 +22,7 @@ A real 1.58-bit Ternary (**BitNet**) Mixture-of-Experts LLM running natively in 
 Requires VICE (`x64sc`, VICE's cycle-exact C64 core):
 
 ```bash
-# Play with instant virtual drives (Side A in #8, Side B in #9 — zero disk swapping!):
+# Play with instant virtual drives (Side A in #8, Side B in #9, zero disk swapping!):
 make play
 
 # Play with authentic cycle-exact 1541-II True Drive Emulation (Side A in #8, Side B in #9):
@@ -31,27 +31,27 @@ make play-1541
 
 ### Controls
 
-- **Type any free-form C64 question (up to 68 chars across 2 lines) + `RETURN`** — e.g.:
+- **Type any free-form C64 question (up to 68 chars across 2 lines) + `RETURN`:**
   - *Side A:* `who created c64`, `how many interrupts are there`, `what does lda do`, `how does rts work`, `where is char memory`, `how do i move sprite 2`, `how many sprites`, `where is sid volume register`
   - *Side B:* `what is chrout`, `how does a for loop work`, `what is mid$`, `which chip controls the joystick`, `what is poke 53280`, `what is $0001`, `1541 bam track 18`, `how to open top and bottom borders`
-- **`F1` (`MUSIC`)** — Mute / unmute 3-voice 50 Hz C64 SID music at any time (even mid-stream; equalizer drops flat and note icon slashes red when muted)
-- **`F3` (`TOPICS`)** — Browse all **16 chapters / 640 topics** (press `F3` again to toggle Page 1 / Page 2)
-- **`F7` (`RAND ?`)** — Ask a random 1982 *Programmer's Reference Guide* question
-- **`ESC` (`RUN/STOP` on C64)** — Interrupt thinking or streaming mid-answer (keeps the partial response on screen until your next question starts, and resets the prompt cleanly; also clears the current typed prompt)
-- **`↑` / `↓` (`CRSR UP` / `DOWN`)** — Cycle through your last **6 past questions** (recalled directly into the prompt so you can re-run or edit them)
+- **`F1` (`MUSIC`):** Mute / unmute 3-voice 50 Hz C64 SID music at any time (even mid-stream; equalizer drops flat and note icon slashes red when muted)
+- **`F3` (`TOPICS`):** Browse all **16 chapters / 640 topics** (press `F3` again to toggle Page 1 / Page 2)
+- **`F7` (`RAND ?`):** Ask a random 1982 *Programmer's Reference Guide* question
+- **`ESC` (`RUN/STOP` on C64):** Interrupt thinking or streaming mid-answer (keeps the partial response on screen until your next question starts, and resets the prompt cleanly; also clears the current typed prompt)
+- **`↑` / `↓` (`CRSR UP` / `DOWN`):** Cycle through your last **6 past questions** (recalled directly into the prompt so you can re-run or edit them)
 - **Single-drive mode (`#8` only):** If you only attach Side A to Drive `#8`, the app automatically prompts **`INSERT DISK SIDE B / A IN #8`** whenever you ask for a chapter on the other side (attach the other `.d64` via VICE's **File → Attach disk image → Drive 8** and press any key).
 
 ## How It Works (Adapting an LLM to a 1982 Stock 64 KB C64)
 
 ### Why We Didn't Just Train Raw Text on the Whole Book
 
-A standard next-token LLM trained directly on raw book prose has to learn English grammar, general reasoning, *and* factual recall inside a single set of weights — which takes millions to billions of parameters (megabytes to gigabytes of RAM). Inside a **64 KB / 1 MHz Commodore 64** with only **~17 KB** of free RAM per loaded floppy file, a raw-text language model would produce grammatical gibberish.
+A standard next-token LLM trained directly on raw book prose has to learn English grammar, general reasoning, *and* factual recall inside a single set of weights, which takes millions to billions of parameters (megabytes to gigabytes of RAM). Inside a **64 KB / 1 MHz Commodore 64** with only **~17 KB** of free RAM per loaded floppy file, a raw-text language model would produce grammatical gibberish.
 
 Instead, this project adapts the modern **Distilled Mixture-of-Experts (MoE)** architecture to 8-bit hardware by splitting the job cleanly into two neural stages:
 
 1. **Knowledge Distillation (Book → 640 Concise Topics):** The *Programmer's Reference Guide* and *User's Guide* are distilled into **640 screen-sized technical facts** across **16 specialist domains** (`E00`–`E15`, 40 topics each).
 2. **Decoupled Neural "Understanding" + Neural "Generation":**
-   - **Understanding (Router + Sub-Encoder):** Two tiny 4-bit/8-bit integer neural classifiers map your free-form English question onto 1 of the 640 topics — or refuse cleanly if it's out of domain.
+   - **Understanding (Router + Sub-Encoder):** Two tiny 4-bit/8-bit integer neural classifiers map your free-form English question onto 1 of the 640 topics, or refuse cleanly if it's out of domain.
    - **Generation (16 BitNet Causal Transformers):** Once the topic is selected, a real **1.58-bit ternary causal Transformer** runs autoregressive token-by-token inference in pure 6502 integer math to stream the answer.
 
 Every answer you see on screen really is generated token-by-token by integer matrix multiplications on the 6510 CPU.
@@ -108,7 +108,7 @@ Every answer you see on screen really is generated token-by-token by integer mat
 1. **4 KB Bloom Filter, Selective Typo Recovery & 2-Hash Tokenizer ([tokenizer_d64.asm](c64/tokenizer_d64.asm), [tk_fuzzy.asm](c64/tk_fuzzy.asm)):**
    - **Semantic-aware stopword filtering:** Pure glue words (`what`, `how`, `which`, `the`, `tell`, `controls`, ...) are stripped, while meaning-bearing question words (`many`, `much`, `where`, `when`, `why`, `difference`, `big`, ...) and BASIC keywords (`let`, `for`, `run`, ...) are kept.
    - **4 KB Bloom Filter (`$4000–$4FFF`):** Packs **2,027 C64 vocabulary words + synonyms** (every 6510 opcode, BASIC V2 keyword, KERNAL entry point, VIC-II/SID/CIA register, and `$0000–$FFFF` address) into `32,768` bits using 6 hash probes (`h1` shift-5 + `i * h2` shift-3) in ~0.1 ms.
-   - **Plural stemming & selective 1-edit typo recovery:** Unrecognized words ending in `'s'` retry their singular stem. If still unrecognized, `tk_fuzzy.asm` checks 1-edit distance (substitution, deletion, insertion, adjacent transposition — plus plural-stripped retry) against a selective 46-word core C64 programming dictionary (`memoy → memory`, `charcter → character`, `regiters → register`, `sprtes → sprite`, `interupts → interrupt`, `prnit → print`).
+   - **Plural stemming & selective 1-edit typo recovery:** Unrecognized words ending in `'s'` retry their singular stem. If still unrecognized, `tk_fuzzy.asm` checks 1-edit distance (substitution, deletion, insertion, adjacent transposition, plus plural-stripped retry) against a selective 46-word core C64 programming dictionary (`memoy → memory`, `charcter → character`, `regiters → register`, `sprtes → sprite`, `interupts → interrupt`, `prnit → print`).
    - **Specific unknown-word refusal:** Truly unknown non-stopwords emit `<UNK>` and record the first unknown word so Stage 0 immediately refuses in RAM with `Unknown word: "<word>".` instead of hallucinating.
    - **Dual-compatible 2-hash embeddings:** Each recognized word emits two 10-bit bucket IDs (`[4..1023]` for the 1,024-bucket Router, masked with `& $01FF` → `[4..511]` for each 512-bucket Sub-Encoder).
 
@@ -117,13 +117,13 @@ Every answer you see on screen really is generated token-by-token by integer mat
    - **3-layer refusal guard (`d64_check_uncertain`):**
      - **Stage 0 (Unknown word, 0 ms disk):** Any unrecognized non-stopword refuses immediately with `Unknown word: "<word>".`.
      - **Stage 1 (Multi-word Router gate, 0 ms disk):** Refuses if `top1 < 18`, or on 2+ word queries if `top1 < 36` and `margin < 6` (`"I don't know that C64 topic."`).
-     - **Stage 2 (Multi-word Sub-Encoder gate):** After loading the chapter, refuses if `s_top1 < 40`, or if `s_top1 < 65` and `s_margin < 12` — preventing low-confidence guesses on out-of-scope questions like `"how do i square a number?"`.
+     - **Stage 2 (Multi-word Sub-Encoder gate):** After loading the chapter, refuses if `s_top1 < 40`, or if `s_top1 < 65` and `s_margin < 12`, preventing low-confidence guesses on out-of-scope questions like `"how do i square a number?"`.
 
 3. **16 On-Disk Specialist Experts on 1 Double-Sided 1541 Floppy ([d64_loader.asm](c64/d64_loader.asm)):**
-   - **Side A (`build/c64prg_llm_a.d64`, 591/664 blocks, 73 free):** Main program (`C64PRGLLM`) + `E00–E06` (**280 topics** — C64 Architecture, MOS 6510 Core, 6510 Opcodes A–L, 6510 Opcodes N–Z, VIC-II Graphics, Hardware Sprites, SID 6581).
-   - **Side B (`build/c64prg_llm_b.d64`, 620/664 blocks, 44 free):** `E07–E15` (**360 topics** — BASIC V2 Commands, BASIC V2 Functions & Math, KERNAL Jump Table, CIA 6526 & I/O, 1541 Disk & Tape, Zero Page & Low RAM Map, Full Memory Map & POKEs, Hardware Ports & Pinouts, Game & Demoscene Tricks).
+   - **Side A (`build/c64prg_llm_a.d64`, 591/664 blocks, 73 free):** Main program (`C64PRGLLM`) + `E00–E06` (**280 topics:** C64 Architecture, MOS 6510 Core, 6510 Opcodes A–L, 6510 Opcodes N–Z, VIC-II Graphics, Hardware Sprites, SID 6581).
+   - **Side B (`build/c64prg_llm_b.d64`, 620/664 blocks, 44 free):** `E07–E15` (**360 topics:** BASIC V2 Commands, BASIC V2 Functions & Math, KERNAL Jump Table, CIA 6526 & I/O, 1541 Disk & Tape, Zero Page & Low RAM Map, Full Memory Map & POKEs, Hardware Ports & Pinouts, Game & Demoscene Tricks).
    - Each ~17 KB binary loads straight into `$5800–$9DFF` and bundles its own **Sub-Topic Encoder (`512 → 12 → 40`)**, **int4 `TOK_EMB`**, **1.58-bit Ternary BitNet weights**, and **241-word chapter dictionary**.
-   - Follow-up questions in the same chapter hit RAM cache (**0 ms** disk load). Works seamlessly with **1 drive (`#8`)** — prompting **`INSERT DISK SIDE B / A IN #8`** when crossing sides — or **2 drives (`#8` Side A + `#9` Side B)** with zero swapping.
+   - Follow-up questions in the same chapter hit RAM cache (**0 ms** disk load). Works seamlessly with **1 drive (`#8`)** (prompting **`INSERT DISK SIDE B / A IN #8`** when crossing sides) or **2 drives (`#8` Side A + `#9` Side B)** with zero swapping.
 
 4. **1.58-Bit Ternary (BitNet) Causal Transformer in Pure 6502 ([llm.asm](c64/llm.asm)):**
    - **Zero-multiply ternary matvecs via 4-trit base-3 LUTs:** Every ternary weight `w ∈ {-1, 0, +1}` is packed **4 trits per byte** (`3⁴ = 81` states, `0..80`, ~1.58 bits/weight). For each 4-input column group `(x0, x1, x2, x3)`, the 6502 builds an **81-entry signed 16-bit LUT (`LUT_LO`/`LUT_HI` at `$C400–$C5FF`)** holding all 81 linear combinations `w0·x0 + w1·x1 + w2·x2 + w3·x3`. The inner matvec loop then becomes a pure table lookup + 16-bit accumulate (~9.75 CPU cycles per weight, zero bit shifts, zero branches, zero multiplies).
@@ -148,11 +148,11 @@ Because there is no hardcoded routing table on the C64, improving how the system
   - **Phase 1:** Float Straight-Through Estimator (STE) cosine-scheduled training for 850 epochs.
   - **Phase 2:** Exact-integer simulation fine-tuning with 12× hard-token loss boosting until all **40/40** answers per expert hit **100% exact integer reproduction** (`640/640` total).
 - **Automated Auditing & Honest 64 KB Hardware Trade-Off:**
-  - Packing **640 topics** and **2,027 words** into an order-independent **6.2 KB / 12-neuron hashed bag-of-words router** (`1,024` shared hash buckets) is what makes 14 ms routing possible on a 1 MHz 6510 — and it also defines the real boundary of what the model can and cannot do. Our **9-suite `make qc` benchmark** (including 173 strictly held-out blind paraphrases + zero cross-chapter duplicate hygiene) and our **1,573-probe `make audit` answer-derived stress fuzzer** ([audit_fuzzer.py](python/audit_fuzzer.py)) automatically surface blindspots across all 640 topics.
+  - Packing **640 topics** and **2,027 words** into an order-independent **6.2 KB / 12-neuron hashed bag-of-words router** (`1,024` shared hash buckets) is what makes 14 ms routing possible on a 1 MHz 6510, and it also defines the real boundary of what the model can and cannot do. Our **9-suite `make qc` benchmark** (including 173 strictly held-out blind paraphrases + zero cross-chapter duplicate hygiene) and our **1,573-probe `make audit` answer-derived stress fuzzer** ([audit_fuzzer.py](python/audit_fuzzer.py)) automatically surface blindspots across all 640 topics.
 
 ### What It Excels At & 64 KB Limits
 
-- **Built as a Neural Reference Guide:** Excels at direct and paraphrased C64 lookup questions — registers (`which register controls joystick`, `$D020`, `53280`), 6510 opcodes (`what does lda do`), BASIC V2 commands & functions (`for loop in basic`, `what is mid$`), KERNAL entry points (`$FFD2`, `what is chrout`), VIC-II/SID/CIA hardware, 1541 disk commands, and memory-map POKEs.
+- **Built as a Neural Reference Guide:** Excels at direct and paraphrased C64 lookup questions: registers (`which register controls joystick`, `$D020`, `53280`), 6510 opcodes (`what does lda do`), BASIC V2 commands & functions (`for loop in basic`, `what is mid$`), KERNAL entry points (`$FFD2`, `what is chrout`), VIC-II/SID/CIA hardware, 1541 disk commands, and memory-map POKEs.
 - **Not a General-Purpose Code Writer or Reasoning Engine:** Because question understanding runs inside a **6.2 KB / 12-neuron hashed bag-of-words router** (unordered word embeddings with shared hash buckets and no multi-step reasoning), it cannot synthesize arbitrary programs or solve open-ended compositional coding prompts (e.g., *"how to print numbers from 1 to 10"* or *"write a fizzbuzz in BASIC"*). In those cases, loose words and digits can collide with unrelated topics or trigger the 2-stage refusal gate (`I don't know that C64 topic.`).
 - **Fixed 640-Topic Knowledge Base:** Everything it knows comes from the 640 distilled PRG & User's Guide topics across `E00–E15` (press **`F3`** on the C64 to browse all 16 chapters). Out-of-domain questions are refused in RAM without disk access.
 
@@ -172,7 +172,7 @@ Several other projects explore running real neural language models on Commodore 
 **How the approaches compare:** Running neural language models on a 1982 8-bit machine forces a sharp three-way trade-off between **stock hardware**, **interactive speed at 1 MHz**, and **full multi-layer attention over the prompt**:
 - **REU + Turbo Single Transformers** (*ReadyOS `C64PROGINFO`*, *Llama2.c64*, *zero-csharp*, *semu-c64*) keep a traditional multi-layer Transformer (`260K–390K` params) so the model attends directly across prompt tokens, at the cost of requiring 1–16 MB of REU expansion RAM (and either 64 MHz FPGA turbo or minutes per token at 1 MHz).
 - **Stock 64 KB Single Transformer** (*Soul Player C64*) stays strictly on an unmodified 1 MHz / 64 KB C64 with one end-to-end 2-layer int8 Transformer (~25K params), trading interactive speed (~60 s/token) and factual recall for pure single-model attention.
-- **Stock 64 KB Distilled BitNet MoE** *(this project)* stays strictly on an unmodified 1 MHz / 64 KB C64 + standard 1541 floppy and achieves **~2–4 s interactive factual answers at 1 MHz** by combining zero-multiply 1.58-bit ternary LUTs with 16 on-disk specialist BitNet experts — trading away compositional word-order reasoning via the 6.2 KB hashed bag-of-words router.
+- **Stock 64 KB Distilled BitNet MoE** *(this project)* stays strictly on an unmodified 1 MHz / 64 KB C64 + standard 1541 floppy and achieves **~2–4 s interactive factual answers at 1 MHz** by combining zero-multiply 1.58-bit ternary LUTs with 16 on-disk specialist BitNet experts, trading away compositional word-order reasoning via the 6.2 KB hashed bag-of-words router.
 
 ### Stock 64 KB C64 Memory Map (`$01 = $36`, BASIC ROM Banked Out)
 
