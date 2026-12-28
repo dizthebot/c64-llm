@@ -93,7 +93,7 @@ Every answer you see on screen really is generated token-by-token by integer mat
    - **Dual-compatible 2-hash embeddings:** Each recognized word emits two 10-bit bucket IDs (`[4..1023]` for the 1,024-bucket Router, masked with `& $01FF` → `[4..511]` for each 512-bucket Sub-Encoder).
 
 2. **Always-Resident 16-Chapter Neural MoE Router & 2-Stage Refusal Gate ([d64_router.asm](c64/d64_router.asm), [main_prg_core.asm](c64/main_prg_core.asm)):**
-   - A 2-layer factorized integer neural network (`1024 → 12 → 17`, **6,377 bytes** relocated to `$9E00–$B6E8` at boot under banked-out BASIC ROM), evaluating in ~14 ms using 4-bit packed embeddings, ReLU hidden units, and 8-bit output weights.
+   - A 2-layer factorized **hashed bag-of-words** integer MLP (`1024 → 12 → 17`, **6,377 bytes** relocated to `$9E00–$B6E8` at boot under banked-out BASIC ROM), evaluating in ~14 ms by summing 4-bit packed embeddings over the unordered input tokens, passing through 12 ReLU hidden neurons, and scoring 17 classes with 8-bit weights.
    - **3-layer refusal guard (`d64_check_uncertain`):**
      - **Stage 0 (Unknown word, 0 ms disk):** Any unrecognized non-stopword refuses immediately with `Unknown word: "<word>".`.
      - **Stage 1 (Multi-word Router gate, 0 ms disk):** Refuses if `top1 < 18`, or on 2+ word queries if `top1 < 36` and `margin < 6` (`"I don't know that C64 topic."`).
@@ -130,7 +130,13 @@ Because there is no hardcoded routing table on the C64, improving how the system
   - **Phase 1:** Float Straight-Through Estimator (STE) cosine-scheduled training for 850 epochs.
   - **Phase 2:** Exact-integer simulation fine-tuning with 12× hard-token loss boosting until all **40/40** answers per expert hit **100% exact integer reproduction** (`640/640` total).
 - **Automated Auditing & Honest 64 KB Hardware Trade-Off:**
-  - Packing **640 topics** and **2,027 words** into just **1,024 shared hash buckets and 12 hidden neurons** (6.2 KB total!) is what makes 14 ms routing possible on a 1 MHz 6510 — and it also means unrelated words occasionally share a hash bucket. Our **9-suite `make qc` benchmark** (including 173 strictly held-out blind paraphrases + zero cross-chapter duplicate hygiene) and our **1,573-probe `make audit` answer-derived stress fuzzer** ([audit_fuzzer.py](python/audit_fuzzer.py)) automatically surface blindspots across all 640 topics.
+  - Packing **640 topics** and **2,027 words** into an order-independent **6.2 KB / 12-neuron hashed bag-of-words router** (`1,024` shared hash buckets) is what makes 14 ms routing possible on a 1 MHz 6510 — and it also defines the real boundary of what the model can and cannot do. Our **9-suite `make qc` benchmark** (including 173 strictly held-out blind paraphrases + zero cross-chapter duplicate hygiene) and our **1,573-probe `make audit` answer-derived stress fuzzer** ([audit_fuzzer.py](python/audit_fuzzer.py)) automatically surface blindspots across all 640 topics.
+
+### What It Excels At & 64 KB Limits
+
+- **Built as a Neural Reference Guide:** Excels at direct and paraphrased C64 lookup questions — registers (`which register controls joystick`, `$D020`, `53280`), 6510 opcodes (`what does lda do`), BASIC V2 commands & functions (`for loop in basic`, `what is mid$`), KERNAL entry points (`$FFD2`, `what is chrout`), VIC-II/SID/CIA hardware, 1541 disk commands, and memory-map POKEs.
+- **Not a General-Purpose Code Writer or Reasoning Engine:** Because question understanding runs inside a **6.2 KB / 12-neuron hashed bag-of-words router** (unordered word embeddings with shared hash buckets and no multi-step reasoning), it cannot synthesize arbitrary programs or solve open-ended compositional coding prompts (e.g., *"how to print numbers from 1 to 10"* or *"write a fizzbuzz in BASIC"*). In those cases, loose words and digits can collide with unrelated topics or trigger the 2-stage refusal gate (`I don't know that C64 topic.`).
+- **Fixed 640-Topic Knowledge Base:** Everything it knows comes from the 640 distilled PRG & User's Guide topics across `E00–E15` (press **`F3`** on the C64 to browse all 16 chapters). Out-of-domain questions are refused in RAM without disk access.
 
 ---
 
