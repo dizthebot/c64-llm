@@ -304,7 +304,7 @@ _st_style_done:
     sta zp_tok
     jsr llm_step
     jsr check_user_stop
-    bcs _gen_abort
+    bcs _prefill_abort
     lda #1
     jsr ui_update_countdown ; progress bar 50% [####....]
 
@@ -326,7 +326,7 @@ _st_style_done:
     jsr check_user_stop
     bcc _prefill_ok
     pla
-    jmp _gen_abort
+    jmp _prefill_abort
 _prefill_ok:
     lda #2
     jsr ui_update_countdown ; progress bar 100% [########]
@@ -353,7 +353,7 @@ _gen_loop:
 
 _gen_feed:
     jsr check_user_stop     ; ESC / RUN-STOP interrupts cleanly between tokens!
-    bcs _gen_done
+    bcs _gen_abort
     ldx zp_pos
     cpx #40
     bcs _gen_done
@@ -364,9 +364,11 @@ _gen_feed:
     inc zp_pos
     jmp _gen_loop
 
-_gen_abort:
+_prefill_abort:
     ldx #0
     stx zp_gen_idx
+_gen_abort:
+    jsr ui_clear_terminal   ; wipe aborted question & partial answer cleanly!
 _gen_done:
     ldx zp_gen_idx
     lda #TOK_EOS

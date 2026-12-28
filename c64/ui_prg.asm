@@ -795,6 +795,9 @@ _ba_qdone:
     lda #1
     sta eta_active
 
+    ; Clear bottom prompt box as soon as question is echoed inside terminal!
+    jsr ui_clear_prompt_rows
+
     ; Start streaming answer at Row 11, Col 2 (inside cols 2..37!)
     lda #11
     sta text_row
@@ -1087,7 +1090,9 @@ _rq_poll:
 +   cmp #$0d
     bne +
     jmp _rq_enter
-+   cmp #$14
++   cmp #$03                ; ESC / RUN-STOP clears current typed question cleanly!
+    beq _rq_esc
+    cmp #$14
     beq _rq_del
 
     cmp #$20
@@ -1125,6 +1130,15 @@ _rq_accept:
     inc input_len
     jsr sfx_key_click
 _rq_loop_j:
+    jmp _rq_loop
+
+_rq_esc:
+    lda input_len
+    beq _rq_loop_j
+    lda #0
+    sta input_len
+    jsr ui_clear_prompt_rows
+    jsr sfx_backspace
     jmp _rq_loop
 
 _rq_del:
