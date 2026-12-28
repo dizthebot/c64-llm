@@ -24,6 +24,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from d64_data import load_all_items
 from d64_data.common import (
     CHAPTERS_16,
+    IN_UNK,
     REFUSAL_CLASS,
     ROUTER_MIN_CONF,
     ROUTER_MIN_MARGIN,
@@ -55,15 +56,40 @@ def run_router_with_gate(
     min_conf: int = ROUTER_MIN_CONF,
     min_margin: int = ROUTER_MIN_MARGIN,
 ) -> Tuple[int, int, int]:
-    """Exact mirror of 6502 d64_run_router with confidence + margin gate."""
+    """Exact mirror of 6502 Stage 0 (unknown word) + Stage 1 (Router confidence/margin gate)."""
+    if IN_UNK in tids:
+        return REFUSAL_CLASS, 0, 0
     mask = router_d["emb_nib"].shape[0] - 1
     best, lg = run_int4_net(router_d, tids, bucket_mask=mask)
     order = np.argsort(lg)[::-1]
     top1 = int(lg[order[0]])
     top2 = int(lg[order[1]])
-    if best != REFUSAL_CLASS and (top1 < min_conf or (top1 - top2) < min_margin):
-        return REFUSAL_CLASS, top1, top1 - top2
-    return best, top1, top1 - top2
+    mg = top1 - top2
+    if best != REFUSAL_CLASS and (
+        top1 < min_conf
+        or mg < min_margin
+        or (len(tids) >= 4 and top1 < 36 and mg < 6)
+    ):
+        return REFUSAL_CLASS, top1, mg
+    return best, top1, mg
+
+
+def run_2stage_eval(
+    router_d: Dict[str, np.ndarray],
+    sub_encs: List[Dict[str, np.ndarray]],
+    tids: List[int],
+) -> Tuple[int, int, int, int]:
+    """Exact mirror of 6502 Stage 0 + Stage 1 (Router) + Stage 2 (Sub-Encoder) gate."""
+    ch, t1, mg = run_router_with_gate(router_d, tids)
+    if ch == REFUSAL_CLASS:
+        return REFUSAL_CLASS, -1, t1, mg
+    sub, lg = run_int4_net(sub_encs[ch], tids, bucket_mask=0x1FF)
+    order = np.argsort(lg)[::-1]
+    s1 = int(lg[order[0]])
+    smg = int(lg[order[0]] - lg[order[1]])
+    if len(tids) >= 4 and (s1 < 40 or (s1 < 65 and smg < 12)):
+        return REFUSAL_CLASS, -1, s1, smg
+    return ch, sub, t1, mg
 
 
 # ---------------------------------------------------------------------------
@@ -450,6 +476,10 @@ OOD_QC: List[str] = [
     "what is react js",
     "tell me about shakespeare",
     "how tall is mount everest",
+    "how do i square a number",
+    "how to play chess on c64",
+    "how to print a circle",
+    "how to connect to internet on c64",
 ]
 
 
@@ -480,12 +510,11 @@ def main() -> None:
     fails = []
     for q, expected_subs in BLIND_HELD_OUT_QC:
         tids = encode_prompt_2hash(q, bf)
-        ch, t1, mg = run_router_with_gate(router, tids)
+        ch, sub, t1, mg = run_2stage_eval(router, sub_encs, tids)
         if ch == REFUSAL_CLASS:
             nat_refused += 1
             fails.append((q, f"REFUSE(t1={t1},mg={mg})", "<REFUSAL>", expected_subs))
         else:
-            sub, _ = run_int4_net(sub_encs[ch], tids, bucket_mask=0x1FF)
             it = by_ch[ch][sub]
             al = it.answer.lower()
             if any(s in al for s in expected_subs):
@@ -511,11 +540,10 @@ def main() -> None:
     ood_pass = 0
     for q in OOD_QC:
         tids = encode_prompt_2hash(q, bf)
-        ch, t1, mg = run_router_with_gate(router, tids)
+        ch, sub, t1, mg = run_2stage_eval(router, sub_encs, tids)
         if ch == REFUSAL_CLASS:
             ood_pass += 1
         else:
-            sub, _ = run_int4_net(sub_encs[ch], tids, bucket_mask=0x1FF)
             it = by_ch[ch][sub]
             print(f"  LEAK: {q!r:32s} -> [E{ch:02d}:{it.name}(t1={t1},mg={mg})] {it.answer[:60]}")
     print(f"  OOD Refusal Score: {ood_pass}/{len(OOD_QC)} ({100*ood_pass/len(OOD_QC):.1f}%)")

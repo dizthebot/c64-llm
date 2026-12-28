@@ -199,6 +199,40 @@ _cus_no:
     clc
     rts
 
+    .if IS_D64_BUILD == 1
+; d64_check_uncertain: C=1 if classifier score is uncertain, C=0 if confident!
+;   In : A = min_conf (1..127), X = min_margin (0 = check conf only; >0 = conf AND margin)
+;   Uses zp_top1_lo/hi and zp_top2_lo/hi from run_int4_classifier
+d64_check_uncertain:
+    sta zp_tmp2
+    stx zp_tmp3
+    lda zp_top1_hi
+    bmi _dcu_lo             ; negative score -> definitely < min_conf!
+    bne _dcu_ok             ; >= 256 -> confident!
+    lda zp_top1_lo
+    cmp zp_tmp2
+    bcs _dcu_ok             ; top1 >= min_conf -> confident!
+_dcu_lo:
+    lda zp_tmp3
+    beq _dcu_yes            ; margin check disabled -> refuse on conf alone!
+    sec
+    lda zp_top1_lo
+    sbc zp_top2_lo
+    tay
+    lda zp_top1_hi
+    sbc zp_top2_hi
+    bne _dcu_ok             ; margin >= 256 -> confident!
+    tya
+    cmp zp_tmp3
+    bcc _dcu_yes            ; margin < min_margin -> uncertain!
+_dcu_ok:
+    clc
+    rts
+_dcu_yes:
+    sec
+    rts
+    .endif
+
 load_rand_prompt:
     tax
     lda RAND_PROMPTS_LO,x
@@ -226,21 +260,56 @@ run_question:
     jsr tokenize_input       ; Pure neural tokenizer (ZERO keyword routing!)
 
     .if IS_D64_BUILD == 1
-        jsr d64_run_router      ; Always-resident 512->24->17 int4/int8 MoE Router (~14 ms)!
+        ; Stage 0: Strict Unknown-Word Refusal (0 ms disk, shows Unknown word: "<word>".)
+        lda unk_word_len
+        bne _d64_refuse
+
+        jsr d64_run_router      ; Always-resident 1024->12->17 int4/int8 MoE Router (~14 ms)!
         lda cur_ch
         cmp #REFUSAL_CLASS
-        bne _d64_valid_ch
-        ; Instant In-RAM OOD Refusal (0 ms, ZERO 1541 disk access!)
+        beq _d64_refuse
+
+        ; Stage 1: Multi-word Router uncertainty gate (2+ words -> prompt_len >= 4)
+        ;   Refuse in RAM (0 ms disk!) if top1 < 36 AND margin < 6
+        lda prompt_len
+        cmp #4
+        bcc _d64_valid_ch
+        lda #36
+        ldx #6
+        jsr d64_check_uncertain
+        bcs _d64_refuse
+
+_d64_valid_ch:
+        lda cur_ch
+        jsr d64_ensure_expert   ; 0 ms if cached in RAM; else loads E00..E15 from 1541!
+        jsr d64_run_sub_enc     ; On-disk 512->12->40 int4/int8 Sub-Encoder (~11 ms)!
+
+        ; Stage 2: Multi-word Sub-Encoder uncertainty gate (prompt_len >= 4)
+        ;   Refuse if s_top1 < 40, OR (s_top1 < 65 AND s_margin < 12)
+        lda prompt_len
+        cmp #4
+        bcc _d64_sub_ok
+        lda #40
+        ldx #0
+        jsr d64_check_uncertain
+        bcs _d64_refuse
+        lda #65
+        ldx #12
+        jsr d64_check_uncertain
+        bcc _d64_sub_ok
+
+_d64_refuse:
+        ; Clean refusal (shows Unknown word or "Not sure about that C64 topic.")
+        lda #REFUSAL_CLASS
+        sta cur_ch
         jsr ui_draw_header
         jsr ui_begin_answer
         jsr ui_begin_streaming
         jsr ui_print_refusal
         jmp _gen_done
-_d64_valid_ch:
+
+_d64_sub_ok:
         jsr ui_draw_header
-        lda cur_ch
-        jsr d64_ensure_expert   ; 0 ms if cached in RAM; else loads E00..E15 from 1541!
-        jsr d64_run_sub_enc     ; On-disk 512->12->40 int4/int8 Sub-Encoder (~11 ms)!
     .elsif IS_REU_BUILD == 1
         jsr reu_run_moe_gate    ; Level-1 Neural MoE Chapter Gate + Level-2 Sub-Encoder!
         lda cur_ch
