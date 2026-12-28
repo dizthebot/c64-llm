@@ -866,7 +866,7 @@ ITEMS: List[QAItem] = [
         6, "SID_FILTER_CUTOFF",
         [
             "sid filter cutoff", "what is $d415 $d416", "poke 54293 54294",
-            "11 bit filter cutoff", "sweep sid filter cutoff",
+            "11 bit filter cutoff", "sweep sid filter cutoff", "sid filter register",
         ],
         "11-bit filter cutoff ($D415 bits 0-2, $D416 bits 0-7) sweeps 30 Hz to 12 kHz.",
     ),
