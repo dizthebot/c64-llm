@@ -768,9 +768,7 @@ _ba_short_div:
     bpl -
 _ba_qdone:
 
-    ; Activate live equalizer boost & 2-second raster countdown on Row 21!
-    lda #1
-    sta eq_thinking
+    ; Activate 2-second raster countdown on Row 21!
     lda #2
     sta eta_secs
     lda #45
@@ -855,7 +853,6 @@ ui_begin_streaming:
 ui_show_ready:
     lda #0
     sta eta_active
-    sta eq_thinking
     ldx #39
 -   lda STR_READY,x
     sta SCREEN_RAM + 21*40,x

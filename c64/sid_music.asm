@@ -50,7 +50,6 @@ sid_install_irq:
     sta eta_active
     sta eta_secs
     sta eta_subtick
-    sta eq_thinking
     sta irq_stage
     sta wave_pos
     sta temp_anim
@@ -742,7 +741,7 @@ _eq_lp:
     lda #COL_DGRAY
     jmp _eq_draw
 _eq_active:
-    ; Combine live SID filter/arp + frame_tick (+ boost when eq_thinking != 0!)
+    ; Music-only equalizer driven by live SID filter/envelope + frame_tick
     txa
     asl
     clc
@@ -751,20 +750,7 @@ _eq_active:
     eor sid_flt_env
     and #$07
     tay
-    lda eq_thinking
-    bne _eq_neural
     lda EQ_BAR_COLS,y
-    jmp _eq_draw
-_eq_neural:
-    ; Neural inference active -> energetic bright cyan/yellow equalizer spike!
-    tya
-    ora #$02
-    and #$07
-    tay
-    lda #COL_CYAN
-    cpy #5
-    bcc _eq_draw
-    lda #COL_YELLOW
 _eq_draw:
     sta COLOR_RAM + 5*40 + 33,x
     tya
@@ -1265,7 +1251,6 @@ frame_tick:    .byte 0
 eta_active:    .byte 0
 eta_secs:      .byte 0
 eta_subtick:   .byte 0
-eq_thinking:   .byte 0
 irq_stage:     .byte 0
 scroll_x:      .byte 7
 scroll_dir:    .byte 0
