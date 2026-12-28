@@ -1,5 +1,5 @@
 PYTHON := .venv/bin/python
-VERSION := $(strip $(shell cat VERSION))
+VERSION := $(strip $(shell $(PYTHON) python/versioning.py))
 
 .PHONY: all scroller train export d64 qc test play play-1541 clean
 

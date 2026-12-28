@@ -701,38 +701,38 @@ sid_irq_handler:
 
     inc frame_tick
 
-    ; --- C. Live Song ID (col 30), 6-Bar Equalizer (cols 31..36) & Music Note Icon (col 38)! ---
+    ; --- C. Live Song ID (col 32), 5-Bar Equalizer (cols 33..37) & Music Note Icon (col 39)! ---
 _fx_eq_bar:
     lda frame_tick
     and #$03
     bne _eta_chk
 
-    ; Draw Song ID ('1'..'7') in col 30 + Music Note ON/OFF icon in col 38
+    ; Draw Song ID ('1'..'7') in col 32 + Music Note ON/OFF icon in col 39
     lda sid_song
     clc
     adc #$31                ; '1'..'7' screen code!
-    sta SCREEN_RAM + 5*40 + 30
+    sta SCREEN_RAM + 5*40 + 32
     lda sid_muted
     bne _eq_icon_off
     lda #TILE_NOTE_ON
-    sta SCREEN_RAM + 5*40 + 38
+    sta SCREEN_RAM + 5*40 + 39
     lda #COL_CYAN
-    sta COLOR_RAM + 5*40 + 38
+    sta COLOR_RAM + 5*40 + 39
     lda sid_resting
     bne _eq_id_dim
     lda #COL_CYAN
     jmp _eq_id_st
 _eq_icon_off:
     lda #TILE_NOTE_OFF
-    sta SCREEN_RAM + 5*40 + 38
+    sta SCREEN_RAM + 5*40 + 39
     lda #COL_LRED
-    sta COLOR_RAM + 5*40 + 38
+    sta COLOR_RAM + 5*40 + 39
 _eq_id_dim:
     lda #COL_DGRAY
 _eq_id_st:
-    sta COLOR_RAM + 5*40 + 30
+    sta COLOR_RAM + 5*40 + 32
 
-    ldx #5
+    ldx #4
 _eq_lp:
     ; Combine live SID filter/arp + frame_tick (+ boost when eq_thinking != 0!)
     txa
@@ -766,11 +766,11 @@ _eq_neural:
     bcc _eq_draw
     lda #COL_YELLOW
 _eq_draw:
-    sta COLOR_RAM + 5*40 + 31,x
+    sta COLOR_RAM + 5*40 + 33,x
     tya
     clc
     adc #$80                ; custom 8-height vertical bar tiles $80..$87!
-    sta SCREEN_RAM + 5*40 + 31,x
+    sta SCREEN_RAM + 5*40 + 33,x
     dex
     bpl _eq_lp
 

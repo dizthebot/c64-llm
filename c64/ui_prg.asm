@@ -1214,11 +1214,11 @@ STR_M_L3:
     .text " Based on 1982 PRG & User's Guide "
     .endif
 
-    .cerror len(APP_VERSION) > 5, "APP_VERSION max 5 chars (e.g. 1.0.0)!"
+    .cerror len(APP_VERSION) > 7, "APP_VERSION max 7 chars (e.g. 1.99.99)!"
 STR_STATUS_R2:
     .text " C64 PROGRAMMER'S LLM v", APP_VERSION
-    .fill 6 - len(APP_VERSION), $20
-    .text "[1......]  "
+    .fill 8 - len(APP_VERSION), $20
+    .text "[1.....] "
     .cerror * - STR_STATUS_R2 != 40, "STR_STATUS_R2 must be 40 chars!"
 STR_TOPIC_TAG: .text "[ TOPIC:             ]"
 STR_READY:     .text " ASK A QUESTION (OR F3 FOR TOPICS):     "

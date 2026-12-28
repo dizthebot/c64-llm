@@ -413,8 +413,8 @@ def export_all() -> None:
 
 
 def read_app_version() -> str:
-    vf = Path("VERSION")
-    return vf.read_text().strip() if vf.exists() else "1.0.0"
+    from versioning import release_version
+    return release_version()
 
 
 def build_disks() -> None:
@@ -424,13 +424,13 @@ def build_disks() -> None:
     assert main_prg.exists(), f"Assemble {main_prg} first!"
 
     ver = read_app_version()
-    disk_a = D64Disk(f"C64 LLM V{ver} A", "64")
+    disk_a = D64Disk(f"C64LLM V{ver} A", "64")
     disk_a.add_prg("C64PRGLLM", main_prg.read_bytes())
     for ch in range(0, 7):
         fname = CHAPTERS_16[ch][3]
         disk_a.add_prg(fname, (exp_bin_dir / f"{fname}.prg").read_bytes())
 
-    disk_b = D64Disk(f"C64 LLM V{ver} B", "64")
+    disk_b = D64Disk(f"C64LLM V{ver} B", "64")
     for ch in range(7, 16):
         fname = CHAPTERS_16[ch][3]
         disk_b.add_prg(fname, (exp_bin_dir / f"{fname}.prg").read_bytes())
