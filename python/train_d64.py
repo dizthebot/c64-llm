@@ -286,8 +286,15 @@ def expand_samples_2hash(
         ans_lo = it.answer.lower()
         has_io_reg = bool(re.search(r"\$(?:d[0-9a-f]{3}|000[01])\b", ans_lo))
         has_mem_addr = bool(re.search(r"\$[0-9a-f]{4}\b", ans_lo))
+        is_per_sprite = (
+            "sprite" in ans_lo
+            and bool(re.search(r"(?:0\s+to\s+7|bit\s+n|sprite\s+n|\+2?n)", ans_lo))
+            and it.name not in ("SPR_OVERVIEW", "SPR_MC_BITPAIRS")
+        )
         loc_aug_cnt = 0
+        inst_aug_cnt = 0
         max_loc_aug = 1 if is_router else 2
+        max_inst_aug = 1 if is_router else 3
         for p in it.prompts:
             words = tokenize_prompt_words(p)
             pids = encode_prompt_2hash(p, bf)
@@ -303,6 +310,17 @@ def expand_samples_2hash(
                 out.append((encode_prompt_2hash(" ".join(words[1:]), bf), lbl, False))
             if len(words) >= 4:
                 out.append((encode_prompt_2hash(" ".join(words[:-1]), bf), lbl, False))
+            # Answer-aware per-sprite 0..7 instance invariance (prevents stray digit collisions!)
+            if (
+                is_per_sprite
+                and inst_aug_cnt < max_inst_aug
+                and ("sprite" in words or "sprites" in words)
+                and not any(w.startswith("$") or w.isdigit() for w in words)
+            ):
+                for d_idx in range(8):
+                    p_inst = re.sub(r"\bsprites?\b", f"sprite {d_idx}", p.lower(), count=1)
+                    out.append((encode_prompt_2hash(p_inst, bf), lbl, False))
+                inst_aug_cnt += 1
             # Answer-aware framing augmentation (lighter on 12-unit Router, full on 16 Sub-Encoders!)
             if loc_aug_cnt < max_loc_aug and len(words) >= 2 and not any(w.startswith("$") or w.isdigit() for w in words):
                 if has_io_reg and "register" not in words:

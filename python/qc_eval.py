@@ -624,6 +624,60 @@ def main() -> None:
                 print(f"  MISS: {q!r:38s} -> [E{ch:02d}:{by_ch[ch][sub].name}] {ans[:54]}")
     print(f"  Adversarial Template Score: {adv_ok}/{len(ADVERSARIAL_TEMPLATE_QC)} ({100*adv_ok/len(ADVERSARIAL_TEMPLATE_QC):.1f}%)")
 
+    # 8. Numbered C64 Objects & Per-Sprite 0..7 Sweep
+    numbered_tests = [
+        ("how do i move sprite 2", ["$d000", "53248"]),
+        ("move sprite 0", ["$d000", "53248"]),
+        ("move sprite 1", ["$d000", "53248"]),
+        ("move sprite 2", ["$d000", "53248"]),
+        ("move sprite 3", ["$d000", "53248"]),
+        ("move sprite 4", ["$d000", "53248"]),
+        ("move sprite 5", ["$d000", "53248"]),
+        ("move sprite 6", ["$d000", "53248"]),
+        ("move sprite 7", ["$d000", "53248"]),
+        ("enable sprite 2", ["$d015", "53269"]),
+        ("enable sprite 6", ["$d015", "53269"]),
+        ("change sprite 2 color", ["$d027", "53287"]),
+        ("sprite 3 color", ["$d027", "53287"]),
+        ("sprite 6 color", ["$d027", "53287"]),
+        ("hide sprite 2", ["$d015", "y=255"]),
+        ("hide sprite 5", ["$d015", "y=255"]),
+        ("disable sprite 4", ["$d015", "y=255"]),
+        ("expand sprite 2 width", ["$d01d", "53277"]),
+        ("expand sprite 3 height", ["$d017", "53271"]),
+        ("animate sprite 3", ["$07f8", "2040"]),
+        ("joystick 1", ["$dc01", "56321"]),
+        ("joystick 2", ["$dc00", "56320"]),
+        ("cia 1", ["cia1", "$dc00"]),
+        ("cia 2", ["cia2", "$dd00"]),
+        ("voice 1", ["$d400"]),
+        ("voice 2", ["$d407"]),
+        ("voice 3", ["$d40e"]),
+        ("vic bank 0", ["$0000"]),
+        ("vic bank 1", ["$4000"]),
+        ("vic bank 2", ["$8000"]),
+        ("vic bank 3", ["$c000"]),
+        ("drive 8", ["1541", "device 8"]),
+        ("drive 9", ["8-11", "device"]),
+    ]
+    num_ok = 0
+    print("\n" + "=" * 76)
+    print(f"8. NUMBERED OBJECTS & PER-SPRITE 0..7 SWEEP ({len(numbered_tests)} queries)")
+    print("=" * 76)
+    for q, exp in numbered_tests:
+        tids = encode_prompt_2hash(q, bf)
+        ch, t1, mg = run_router_with_gate(router, tids)
+        if ch == REFUSAL_CLASS:
+            print(f"  MISS: {q!r:30s} -> REFUSE(t1={t1},mg={mg})")
+        else:
+            sub, _ = run_int4_net(sub_encs[ch], tids, bucket_mask=0x1FF)
+            ans = by_ch[ch][sub].answer
+            if any(s in ans.lower() for s in exp):
+                num_ok += 1
+            else:
+                print(f"  MISS: {q!r:30s} -> [E{ch:02d}:{by_ch[ch][sub].name}] {ans[:54]}")
+    print(f"  Numbered Object Score: {num_ok}/{len(numbered_tests)} ({100*num_ok/len(numbered_tests):.1f}%)")
+
 
 if __name__ == "__main__":
     main()

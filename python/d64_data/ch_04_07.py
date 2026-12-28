@@ -386,7 +386,7 @@ ITEMS: List[QAItem] = [
         5, "SPR_ENABLE_D015",
         [
             "what is $d015", "poke 53269", "enable sprite register",
-            "turn on sprite bitmask", "how to enable sprite 0",
+            "turn on sprite bitmask", "how to enable sprite", "enable sprite",
         ],
         "$D015 (53269) enables sprites 0 to 7 via bits 0 to 7 (1=on, 0=off) using bit n.",
     ),
@@ -401,8 +401,9 @@ ITEMS: List[QAItem] = [
     QAItem(
         5, "SPR_XY_REGS",
         [
-            "sprite x y registers", "what is $d000 $d00f", "poke 53248 53249",
-            "sprite position addresses", "53248 to 53263",
+            "how to move sprite", "sprite x y registers", "move sprite position",
+            "what is $d000 $d00f", "poke 53248 53249",
+            "sprite position addresses", "53248 to 53263", "set sprite x y",
         ],
         "$D000-$D00F (53248+) hold sprite X/Y pairs: sprite n uses X at $D000+2n and Y at $D001+2n.",
     ),
@@ -434,7 +435,7 @@ ITEMS: List[QAItem] = [
         5, "SPR_EXPAND_Y",
         [
             "what is $d017", "poke 53271", "sprite y expand",
-            "double height sprite", "42 pixels tall sprite",
+            "double height sprite", "42 pixels tall sprite", "expand sprite height",
         ],
         "$D017 (53271) bits 0 to 7 double sprite height from 21 to 42 pixels using the same 63 bytes.",
     ),
@@ -442,7 +443,7 @@ ITEMS: List[QAItem] = [
         5, "SPR_EXPAND_X",
         [
             "what is $d01d", "poke 53277", "sprite x expand",
-            "double width sprite", "48 pixels wide sprite",
+            "double width sprite", "48 pixels wide sprite", "expand sprite width",
         ],
         "$D01D (53277) bits 0 to 7 double sprite width from 24 to 48 pixels (48x42 with $D017).",
     ),
@@ -466,7 +467,7 @@ ITEMS: List[QAItem] = [
         5, "SPR_INDIV_COLORS",
         [
             "sprite color registers", "what is $d027 $d02e", "poke 53287",
-            "change sprite 0 color", "53287 to 53294",
+            "change sprite color", "sprite color", "53287 to 53294",
         ],
         "$D027-$D02E (53287+) set sprite color 0 to 15 for sprites 0 to 7.",
     ),
@@ -602,8 +603,8 @@ ITEMS: List[QAItem] = [
     QAItem(
         5, "SPR_CUSTOM_BANK",
         [
-            "sprites in custom vic bank", "sprite pointers bank 1 2 3", "move sprites to $4000 $c000",
-            "where do sprite pointers move", "vic bank sprite data",
+            "sprites in custom vic bank", "sprite pointers bank 1 2 3", "relocate sprites to $4000 $c000",
+            "custom vic bank sprite pointers", "vic bank sprite data",
         ],
         "Sprites must sit in the active 16 KB VICII bank; pointers sit at Screen RAM + $03F8.",
     ),
@@ -611,7 +612,7 @@ ITEMS: List[QAItem] = [
         5, "SPR_HIDE_METHOD",
         [
             "hide sprite offscreen vs $d015", "best way to hide sprite", "turn off single sprite",
-            "park sprite y 255", "disable sprite dma",
+            "park sprite y 255", "disable sprite dma", "hide sprite", "disable sprite",
         ],
         "Clear bit n in $D015 to disable a sprite, or set Y=255 (offscreen) to skip DMA and collision.",
     ),
