@@ -2,6 +2,11 @@
 
 A real 1.58-bit Ternary (**BitNet**) Mixture-of-Experts LLM running natively in pure 6502/6510 assembly on a **100% stock, unexpanded 64 KB Commodore 64 + standard 1541 floppy drive**. It serves **640 distilled topics** from the 1982 ***Commodore 64 Programmer's Reference Guide*** and ***User's Guide*** across 16 on-disk specialist experts (`3,856` chapter-specialized output vocabulary slots), with **zero REU**, **zero expansion cartridges**, and **zero hardcoded keyword-to-topic lookup tables**.
 
+- **Watch the Demo:** [YouTube (1080p 50fps + 6581 SID audio)](https://www.youtube.com/watch?v=cI6B3hXNZog)
+- **Download D64 Images:** [GitHub Releases](https://github.com/ediril/c64-llm/releases/latest) | [CSDb Release #267026](https://csdb.dk/release/?id=267026)
+
+[![Watch C64 PROGRAMMER'S LLM Demo on YouTube](https://github.com/ediril/c64-llm/releases/download/v1.2.25/c64-llm-v1.2.25-screenshot.png)](https://www.youtube.com/watch?v=cI6B3hXNZog)
+
 
 ## Features
 
