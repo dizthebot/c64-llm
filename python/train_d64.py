@@ -423,15 +423,22 @@ def main() -> None:
             r_samples.append(([t1, t2, IN_UNK, IN_UNK], REFUSAL_CLASS, False))
             r_samples.append(([t1, t2, IN_UNK, IN_UNK], REFUSAL_CLASS, False))
 
-        router_d, rok, rtot = train_int4_classifier(
-            r_samples,
-            n_classes=NUM_EXPERTS + 1,
-            d_h=ROUTER_DH,
-            vocab_size=ROUTER_VOCAB,
-            epochs=450,
-            seed=1982,
-            unk_cls=REFUSAL_CLASS,
-        )
+        # Multi-start QAT (3 seeds) on the 12-unit 4-bit Router: pick highest quantized train accuracy!
+        best_r = None
+        for r_seed in (1982, 1983, 1984):
+            cand_d, cand_ok, cand_tot = train_int4_classifier(
+                r_samples,
+                n_classes=NUM_EXPERTS + 1,
+                d_h=ROUTER_DH,
+                vocab_size=ROUTER_VOCAB,
+                epochs=450,
+                seed=r_seed,
+                unk_cls=REFUSAL_CLASS,
+            )
+            print(f"    [seed {r_seed}] {cand_ok}/{cand_tot} ({100*cand_ok/cand_tot:.2f}%)", flush=True)
+            if best_r is None or cand_ok > best_r[1]:
+                best_r = (cand_d, cand_ok, cand_tot)
+        router_d, rok, rtot = best_r
         print(f"  [ROUTER] {ROUTER_VOCAB}->{ROUTER_DH}->17 int4/int8 (6.2 KB): {rok}/{rtot} ({100*rok/rtot:.2f}%)", flush=True)
         torch.save(router_d, out_dir / "router.pt")
 

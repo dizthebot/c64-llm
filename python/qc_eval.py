@@ -682,6 +682,24 @@ def main() -> None:
                 print(f"  MISS: {q!r:30s} -> [E{ch:02d}:{by_ch[ch][sub].name}] {ans[:54]}")
     print(f"  Numbered Object Score: {num_ok}/{len(numbered_tests)} ({100*num_ok/len(numbered_tests):.1f}%)")
 
+    # 9. Automated Cross-Chapter Duplicate Prompt Hygiene Check
+    from d64_data.common import tokenize_prompt_words
+    by_norm: Dict[Tuple[str, ...], List[Tuple[int, str, str]]] = {}
+    for it in items:
+        for p in it.prompts:
+            key = tuple(sorted(set(tokenize_prompt_words(p))))
+            if key:
+                by_norm.setdefault(key, []).append((it.ch, it.name, p))
+    dups = [(k, v) for k, v in sorted(by_norm.items()) if len({c for c, _, _ in v}) >= 2]
+    print("\n" + "=" * 76)
+    print(f"9. CROSS-CHAPTER DUPLICATE PROMPT HYGIENE ({len(dups)} conflicts)")
+    print("=" * 76)
+    for k, v in dups[:15]:
+        info = [(f"E{c:02d}:{n}", p) for c, n, p in v]
+        print(f"  CONFLICT: {list(k)} -> {info}")
+    if not dups:
+        print("  PASS: 0 exact cross-chapter duplicate prompts!")
+
 
 if __name__ == "__main__":
     main()

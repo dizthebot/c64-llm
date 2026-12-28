@@ -157,7 +157,7 @@ ITEMS: List[QAItem] = [
     QAItem(
         4, "VIC_BANKS_OVERVIEW",
         [
-            "vic-ii memory banks", "how to switch vic bank", "cia2 $dd00 vic bank",
+            "vic-ii memory banks", "how to switch vic bank", "vic-ii $dd00 16kb banks",
             "16kb vic banks", "select vic-ii bank",
         ],
         "VICII uses one 16 KB bank at a time; CIA2 $DD00 bits 0-1 (inverted) select bank 0 to 3.",
@@ -1000,7 +1000,7 @@ ITEMS: List[QAItem] = [
         [
             "basic", "basic v2", "what is basic v2", "c64 basic overview",
             "what version of basic", "c64 basic version",
-            "what basic is built into c64", "what basic comes with c64",
+            "what basic is built into c64", "what basic comes with c64", "builtin basic c64",
             "where is basic memory", "basic memory address",
             "ready prompt basic",
         ],
