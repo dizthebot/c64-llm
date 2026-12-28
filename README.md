@@ -201,14 +201,15 @@ make play-1541
 | **Distribution Media** | 1 Double-Sided 1541 Floppy (`c64prg_llm_a.d64` + `c64prg_llm_b.d64` + `c64prg_llm.vfl`) |
 | **Knowledge Scope** | **640 topics** across **16 specialist chapters** (`40` topics/expert, `3,856` output vocab slots) |
 | **BitNet Pure-Int Exactness** | **`640/640 (100.00%)`** bit-exact PyTorch ↔ 6502 integer match |
-| **1. Blind Held-Out Natural Paraphrases (173)** | **`149/173 (86.1%)`** unseen queries (`86.6%` precision on answered) |
+| **1. Blind Held-Out Natural Paraphrases (173)** | **`154/173 (89.0%)`** unseen queries (`89.0%` precision on answered) |
 | **2. Out-of-Domain Refusal (20)** | **`19/20 (95.0%)`** instant in-RAM refusals (0 ms disk access) |
-| **3. Full Training Prompts (3,484)** | **`97.33%`** Router / **`96.93%`** Router + Sub-Encoder |
-| **4. Programming Typo Recovery (13)** | **`13/13 (100.0%)`** (`memoy`, `regiters`, `sprtes`, `interupts`, `prnit`, ...) |
+| **3. Full Training Prompts (3,491)** | **`98.31%`** Router / **`97.88%`** Router + Sub-Encoder |
+| **4. Programming Typo Recovery (13)** | **`12/13 (92.3%)`** (`memoy`, `regiters`, `sprtes`, `interupts`, `prnit`, ...) |
 | **5. Short Casual Queries (30)** | **`27/30 (90.0%)`** |
-| **6. Core Single-Concept Lookups (63)** | **`62/63 (98.4%)`** |
-| **7. Adversarial Templates & Raw Addresses (47)** | **`46/47 (97.9%)`** |
+| **6. Core Single-Concept Lookups (63)** | **`61/63 (96.8%)`** |
+| **7. Adversarial Templates & Raw Addresses (51)** | **`47/51 (92.2%)`** |
 | **8. Numbered Objects & Sprites `0..7` (33)** | **`33/33 (100.0%)`** |
+| **9. Cross-Chapter Duplicate Hygiene** | **`0 conflicts (PASS)`** |
 | **VICE `x64sc` Verification** | **PASS** (Side A/B experts, Instant OOD Refusal, Live Disk Swap, Audio & UI) |
 
 ---
