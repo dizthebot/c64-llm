@@ -293,6 +293,14 @@ SHORT_CASUAL_QC: List[Tuple[str, List[str]]] = [
     ("clear screen basic", ["147", "58692", "$e544"]),
     ("how to make sound", ["54296", "54276"]),
     ("how to play a song", ["54296", "54276", "$1000", "$1003"]),
+    ("where is sid volume register", ["54296"]),
+    ("where is sprite enable register", ["$d015", "53269"]),
+    ("where is raster register", ["$d012", "53266"]),
+    ("where is sid filter register", ["$d415", "$d416", "$d417", "$d418"]),
+    ("where is border color register", ["$d020", "53280"]),
+    ("where is cia timer register", ["$dc04", "$dc05", "$dc06"]),
+    ("where is joystick register", ["$dc00", "$dc01", "56320"]),
+    ("where is vic bank register", ["$dd00", "56576"]),
 ]
 
 # Core single-concept C64 lookups (strict regression guard for 1-word / 'what is X' queries!)

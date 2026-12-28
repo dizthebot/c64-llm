@@ -271,6 +271,7 @@ def train_expert_bitnet(
 
 
 def expand_samples_2hash(items: List[QAItem], bf: bytes, label_fn) -> List[Tuple[List[int], int, bool]]:
+    import re
     from collections import Counter
     out = []
     word_lbls: Dict[str, Counter] = {}
@@ -280,6 +281,10 @@ def expand_samples_2hash(items: List[QAItem], bf: bytes, label_fn) -> List[Tuple
     }
     for idx, it in enumerate(items):
         lbl = label_fn(idx, it)
+        ans_lo = it.answer.lower()
+        has_io_reg = bool(re.search(r"\$(?:d[0-9a-f]{3}|000[01])\b", ans_lo))
+        has_mem_addr = bool(re.search(r"\$[0-9a-f]{4}\b", ans_lo))
+        loc_aug_cnt = 0
         for p in it.prompts:
             words = tokenize_prompt_words(p)
             pids = encode_prompt_2hash(p, bf)
@@ -295,6 +300,17 @@ def expand_samples_2hash(items: List[QAItem], bf: bytes, label_fn) -> List[Tuple
                 out.append((encode_prompt_2hash(" ".join(words[1:]), bf), lbl, False))
             if len(words) >= 4:
                 out.append((encode_prompt_2hash(" ".join(words[:-1]), bf), lbl, False))
+            # Systematic answer-aware framing augmentation for hardware register & memory-address topics!
+            # Teaches "where is <X> register" / "where is <X>" across ALL ~220 address/IO topics automatically!
+            if loc_aug_cnt < 2 and len(words) >= 2 and not any(w.startswith("$") or w.isdigit() for w in words):
+                if has_io_reg and "register" not in words:
+                    out.append((encode_prompt_2hash(p + " register", bf), lbl, False))
+                    if "where" not in words:
+                        out.append((encode_prompt_2hash("where " + p + " register", bf), lbl, False))
+                    loc_aug_cnt += 1
+                elif has_mem_addr and "where" not in words:
+                    out.append((encode_prompt_2hash("where " + p, bf), lbl, False))
+                    loc_aug_cnt += 1
             # Systematic C64 domain synonym augmentation across ALL 640 topics!
             syn_added = 0
             for wi, w in enumerate(words):

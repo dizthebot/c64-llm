@@ -879,7 +879,7 @@ ITEMS: List[QAItem] = [
     QAItem(
         6, "SID_FILTER_MODES_VOL",
         [
-            "what is $d418", "poke 54296", "sid master volume",
+            "what is $d418", "poke 54296", "sid master volume", "sid volume register",
             "sid filter mode bits", "set sid volume 15",
         ],
         "$D418 (54296) bits: 0-3 volume, 4 LowPass, 5 BandPass, 6 HighPass, 7 mute Voice 3.",
