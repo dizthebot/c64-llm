@@ -5,7 +5,8 @@ A real 1.58-bit Ternary (**BitNet**) Mixture-of-Experts LLM running natively in 
 - **Watch the Demo:** [YouTube (1080p 50fps + 6581 SID audio)](https://www.youtube.com/watch?v=cI6B3hXNZog)
 - **Download D64 Images:** [GitHub Releases](https://github.com/ediril/c64-llm/releases/latest) | [CSDb Release #267026](https://csdb.dk/release/?id=267026)
 
-[![Watch C64 PROGRAMMER'S LLM Demo on YouTube](https://github.com/ediril/c64-llm/releases/download/v1.2.25/c64-llm-v1.2.25-screenshot.png)](https://www.youtube.com/watch?v=cI6B3hXNZog)
+[![Watch C64 PROGRAMMER'S LLM Demo on YouTube](assets/demo.gif)](https://www.youtube.com/watch?v=cI6B3hXNZog)
+*Click the preview above to watch the full 1080p 50fps demo with 6581 SID audio on YouTube (preview sped up ~1.8x).*
 
 
 ## Features
