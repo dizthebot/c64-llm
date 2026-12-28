@@ -4,16 +4,16 @@
 ; ============================================================================
 
 S5_V1:
-    ; Song 5: "Starlight Arp" — Soaring Gm Space Arpeggios (Chords 12..15 + 1,4,7,8!)
-    ;   12:Gm (G4,Bb4,D5), 13:Gm7 (Bb4,D5,G5), 14:D7 (F#4,A4,D5), 15:Cm6 (G4,C5,Eb5)
-    .byte 12, $ff, 13, 12,    1, $ff,  7, $ff,   15, $ff,  8, 15,   14, $ff, 14, $ff
-    .byte 13, $ff, 12, 13,    7, $ff,  1,  7,     4, $ff, 15,  4,   14, $ff, 12, 14
-    .byte  1, $ff,  7,  1,   15, $ff, 13, $ff,    4, $ff,  7, $ff,   14, 12, 13, 14
-    .byte 13, 12,  15, 13,    1, $ff,  7, 15,    14, $ff, 14, 13,   12, $ff, $ff, $ff
+    ; Song 5 (ID 6): "Starlight Grid" — Slow Half-Time Sustained Gm Space-Dub Arps!
+    ;   12:Gm  13:Gm7  1:Eb  7:Bb  15:Cm6  8:Cm7  4:Fm  14:D
+    .byte 12, $fe, $fe, 13,    1, $fe, $fe, $ff,  15, $fe, $fe,  8,  14, $fe, $ff, $ff
+    .byte 13, $fe, 12, $fe,    7, $fe, $fe,  1,    4, $fe, $fe, 15,  14, $fe, $fe, $ff
+    .byte  1, $fe, $fe,  7,   15, $fe, 13, $ff,    4, $fe, $fe,  7,  14, $fe, 12, 13
+    .byte 13, $fe, 15, $fe,    1, $fe,  7, $ff,   14, $fe, $fe, 13,  12, $fe, $fe, $ff
 
 S5_V2:
-    ; Song 5: "Starlight Arp" — Deep pulsing Gm / Eb / Cm / D7 octave bass!
-    .byte  7, 19,  7, 19,     3, 15, 10, 22,     0, 12,  0, 12,     2, 14,  2, 14
-    .byte  7, 19, 10, 22,    10, 22,  3, 15,     5, 17,  0, 12,     2, 14,  6, 18
-    .byte  3, 15, 10, 22,     0, 12,  7, 19,     5, 17, 10, 22,     2, 14,  2, 14
-    .byte  7, 19,  0, 12,     3, 15, 10, 22,     2, 14,  6, 18,     7, 19,  7, $ff
+    ; Song 5 (ID 6): "Starlight Grid" — Deep Slow Melodic Gm / Eb / Cm / D Triangle Dub Bass!
+    .byte  7, $fe, 19, $fe,    3, $fe, 15, 10,     0, $fe, 12, $fe,   2, $fe, 14, $ff
+    .byte  7, $fe, 10, 14,    10, $fe,  3, $fe,    5, $fe,  0, 12,    2, $fe,  6, 18
+    .byte  3, $fe, 10, $fe,    0, $fe,  7, 19,     5, $fe, 10, $fe,   2, $fe, 14, $ff
+    .byte  7, $fe,  0, $fe,    3, $fe, 10, $fe,    2, $fe,  6, $fe,   7, $fe, $fe, $ff

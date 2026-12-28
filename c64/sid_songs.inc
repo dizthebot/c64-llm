@@ -30,12 +30,12 @@ S1_V1_P:
     .byte 18, 17,  16, 18,   19, $ff, 21, 20,    24, $ff, 22, 18,   22, 18, 16, $ff
 
 S2_V1_P:
-    ; Song 2: "Night Grid" — Brooding Dm / Bb / Gm / A7 Cyberpunk PWM Arps!
-    ;   20:Dm  21:Dm7  7:Bb  12:Gm  13:Gm7  23:A7  19:F
-    .byte 20, $fe, $ff, 21,   7, $fe, $ff,  7,   12, $fe, $ff, 13,  23, $fe, $ff, $ff
-    .byte 21, $ff, 20, $fe,  19, $ff,  7, $fe,   13, $ff, 12, 13,   23, $fe, 20, $ff
-    .byte 12, $fe, 13, $ff,   7, $fe, 19, $ff,   20, $fe, 21, $ff,  23, $ff, 23, $fe
-    .byte 21, 20,  $ff, 13,   7, $fe, 12, $ff,   23, $fe, 21, 23,   20, $fe, $ff, $ff
+    ; Song 2 (ID 3): "Night Grid" — Last-Ninja Brooding D Minor Filtered Saw Lead + Vibrato!
+    ;   29:F4 31:G4 33:A4 34:Bb4 37:C#5 38:D5 40:E5 41:F5 43:G5 45:A5
+    .byte 38, $fe, $fe, 41,  40, $fe, 38, 34,   33, $fe, $fe, 34,  37, $fe, $ff, $ff
+    .byte 38, $fe, 41, 45,   43, $fe, 41, 38,   34, $fe, 38, 34,   33, $fe, $ff, $ff
+    .byte 34, $fe, 38, 34,   33, $fe, 31, 29,   31, $fe, 34, 31,   33, $fe, 37, $fe
+    .byte 38, $fe, 41, 40,   38, 34, 33, $ff,   34, 33, 31, 33,    38, $fe, $fe, $ff
 
 S3_V1_P:
     ; Song 3: "Dark Sector" — Driving Em / Cmaj7 / D / B7 Hacker Techno Arps!
@@ -46,12 +46,12 @@ S3_V1_P:
     .byte 25, 24,  26, 25,   14, $ff, 16, 14,    27, $ff, 27, 24,   25, 27, 24, $ff
 
 S4_V1_P:
-    ; Song 4: "Cyber Run" — Relentless Fm / Db / Eb / C Hubbard Action Arps!
-    ;   4:Fm  9:Fm7  28:Db  1:Eb  10:Ab5  7:Bb  0:Cm
-    .byte  4, $ff,  9,  4,   28, $ff,  1, $ff,    9, $ff,  4,  9,    0, $ff,  1, $ff
-    .byte  9, $ff,  4,  9,   28, $ff, 10, 28,     1, $ff,  7,  1,    0, $ff,  9,  0
-    .byte 28, $ff, 10, 28,    1, $ff,  9, $ff,    7, $ff,  4, $ff,  28,  1,  0,  9
-    .byte  9,  4,  28,  9,    1, $ff, 10,  7,     0, $ff,  1,  0,    9,  0,  4, $ff
+    ; Song 4 (ID 5): "Cyber Run" — Fast Cybernoid/Turrican F Minor PWM Synth Lead + Vibrato!
+    ;   29:F4 32:Ab4 34:Bb4 36:C5 37:Db5 39:Eb5 41:F5
+    .byte 29, 36, 32, 29,    37, $fe, 36, 32,   34, 39, 34, 32,    36, $fe, $ff, $ff
+    .byte 29, 32, 36, 41,    39, $fe, 37, 36,   34, 36, 37, 39,    36, $fe, 39, $ff
+    .byte 41, $fe, 39, 37,   39, $fe, 36, 34,   37, $fe, 36, 32,   36, $fe, 34, 32
+    .byte 29, 32, 36, 37,    39, 37, 36, 34,    36, $fe, 32, 34,   29, $fe, $fe, $ff
 
 ; ----------------------------------------------------------------------------
 ; Songs 0..4 Voice 2 Resonant LP-Filtered Saw Bass (64 steps each = 320 B)
@@ -85,11 +85,11 @@ S3_V2_P:
     .byte  4, 16,  0, 12,     2, 14,  9, 21,    11, 23,  6, 18,     4, 16,  4, $ff
 
 S4_V2_P:
-    ; Song 4: "Cyber Run" — Relentless Fm / Db / Eb / C pumping bass!
-    .byte  5, 17,  5, 17,     1, 13,  3, 15,     5, 17,  8, 20,     0, 12,  3, 15
-    .byte  5, 17,  5, 17,     1, 13,  8, 20,     3, 15, 10, 22,     0, 12,  7, 19
-    .byte  1, 13,  8, 20,     3, 15,  5, 17,    10, 22,  5, 17,     1, 13,  0, 12
-    .byte  5, 17,  1, 13,     3, 15,  8, 20,     0, 12,  7, 19,     5, 17,  5, $ff
+    ; Song 4 (ID 5): "Cyber Run" — Galloping syncopated Fm / Db / Eb / C square bass!
+    .byte  5,  5, 17, $ff,    1,  1, 13,  3,     5, $ff, 17,  8,     0,  0, 12, $ff
+    .byte  5,  5, 17,  8,     1, $ff, 13, 20,    3,  3, 15, $ff,     0,  7, 12, 19
+    .byte  1,  1, 13, $ff,    3,  3, 15,  5,    10, $ff, 22, 17,     1,  1,  0, 12
+    .byte  5,  5, 17,  1,     3, $ff, 15, 20,    0,  0, 12,  7,      5, 17,  5, $ff
 
 ; ----------------------------------------------------------------------------
 ; ALL 7 Songs Voice 3 Drums, 2-bit packed (4 steps/byte -> 16 B/song = 112 B!)
@@ -130,11 +130,11 @@ S4_DR_P:
     .byte pack4(1,3,2,3), pack4(1,1,2,1), pack4(2,1,2,1), pack4(2,2,2,2)
 
 S5_DR_P:
-    ; Song 5: "Starlight Grid" — Pulsing Berlin trance/techno beat!
-    .byte pack4(1,0,3,0), pack4(1,3,2,3), pack4(1,0,3,0), pack4(1,3,2,3)
-    .byte pack4(1,0,3,0), pack4(1,3,2,3), pack4(1,1,3,0), pack4(1,2,2,3)
-    .byte pack4(1,3,3,0), pack4(1,0,2,3), pack4(1,3,3,0), pack4(1,2,2,3)
-    .byte pack4(1,0,3,3), pack4(1,3,2,3), pack4(1,1,2,1), pack4(2,2,2,3)
+    ; Song 5 (ID 6): "Starlight Grid" — Half-time spacious dub/space breakbeat!
+    .byte pack4(1,0,0,3), pack4(0,0,2,0), pack4(1,0,3,0), pack4(0,3,2,0)
+    .byte pack4(1,0,0,3), pack4(0,1,2,0), pack4(1,0,3,0), pack4(0,0,2,3)
+    .byte pack4(1,0,3,0), pack4(0,0,2,3), pack4(1,1,0,3), pack4(0,0,2,0)
+    .byte pack4(1,0,0,3), pack4(0,1,2,0), pack4(1,0,3,2), pack4(0,3,2,0)
 
 S6_DR_P:
     ; Song 6: "Root Access" — Hypnotic 4-on-the-floor underground techno beat!

@@ -251,6 +251,8 @@ sid_apply_patch:
     sta sid_v1_vib
     lda SONG_FILT_RES,x
     sta $d417               ; tailored 6581 resonance + routing per song!
+    lda SONG_FILT_MODE,x
+    sta $d418               ; tailored 6581 filter mode (LP / BP / LP+BP) + vol 15!
     ; Patch 64-step track base pointers (zero Zero-Page bytes touched in IRQ!)
     lda SONG_V1_LO,x
     sta sid_irq_handler._v1_ld+1
@@ -967,6 +969,36 @@ _mod_done:
 _v1_arp_chk:
     lda sid_v1_arp
     bne _v1_do_arp
+    ; Delayed Rob Hubbard / Last Ninja Sine Vibrato for melodic lead songs!
+    lda sid_v1_vib
+    beq _arp_skip_j
+    lda sid_v1_age
+    cmp #10
+    bcc _arp_skip_j
+    lda frame_tick
+    and #$01
+    bne _arp_skip_j
+    inc sid_vib_phase
+    lda sid_vib_phase
+    and #$07
+    tax
+    lda VIB_OFF,x
+    bmi _vib_neg
+    clc
+    adc sid_v1_freq_lo
+    sta $d400
+    lda sid_v1_freq_hi
+    adc #0
+    sta $d401
+    jmp _arp_skip
+_vib_neg:
+    clc
+    adc sid_v1_freq_lo
+    sta $d400
+    lda sid_v1_freq_hi
+    adc #$ff
+    sta $d401
+_arp_skip_j:
     jmp _arp_skip
 
 _v1_do_arp:
@@ -1344,26 +1376,27 @@ CHORD_NOTES:
 
 NUM_SONGS = 7
 
-; ALL 7 Tracks: Pro-Grade 50 Hz 3-Note PWM Chord-Arpeggio C64 Demoscene / Techno!
-;   0: "1982 Groove"    — Cm  3-note PWM Arps + Resonant Saw Bass (beloved original!)
-;   1: "Silicon Pulse"  — Am  Dark Am/F/Dm/E7 Demoscene Arp Anthem
-;   2: "Night Grid"     — Dm  Deep Cyberpunk Dm/Bb/Gm/A7 Shimmer Arps
-;   3: "Dark Sector"    — Em  Fast Driving Em/C/D/B7 Hacker Techno Arps
-;   4: "Cyber Run"      — Fm  Relentless Fm/Db/Eb/C Hubbard Action Arps
-;   5: "Starlight Grid" — Gm  Lush Gm/Eb/Cm/D Space-Techno Arps
-;   6: "Root Access"    — F#m Underground F#m/D/E/C#7 Techno Arps
-SONG_TEMPO:     .byte 11, 10, 12,  9,  9, 10, 10
-SONG_V1_ARP:    .byte  1,  1,  1,  1,  1,  1,  1
-SONG_V1_VIB:    .byte  0,  0,  0,  0,  0,  0,  0
-SONG_V1_WAVE:   .byte $40, $40, $40, $40, $40, $40, $40
-SONG_V1_ATK:    .byte $61, $61, $61, $61, $61, $61, $61
-SONG_V1_PW:     .byte $06, $05, $07, $03, $04, $05, $04
-SONG_V1_AD:     .byte $07, $07, $08, $05, $06, $07, $06
-SONG_V1_SR:     .byte $46, $46, $57, $35, $45, $46, $35
-SONG_V2_WAVE:   .byte $20, $20, $20, $20, $20, $20, $20
-SONG_V2_AD:     .byte $08, $07, $09, $06, $06, $08, $06
-SONG_V2_SR:     .byte $66, $55, $76, $44, $55, $66, $45
-SONG_FILT_RES:  .byte $b2, $c2, $d2, $d2, $c2, $b2, $d2
+; 7 Distinct C64 6581 SID Instruments, Modes & Demoscene/Techno Styles:
+;   0 (ID 1): "1982 Groove"    — Cm  PWM Pulse Arps + LP Saw Bass (beloved original!)
+;   1 (ID 2): "Silicon Pulse"  — Am  Metallic Saw+Pulse Arps + PWM Square Bass (LP V1+V2)
+;   2 (ID 3): "Night Grid"     — Dm  Last-Ninja Filtered Saw LEAD + Vib + Triangle Sub (LP+BP V1)
+;   3 (ID 4): "Dark Sector"    — Em  Fast 303 Acid Thin-Pulse Arps + Acid Saw (MAX Res V1+V2)
+;   4 (ID 5): "Cyber Run"      — Fm  Fast Cybernoid PWM Pulse LEAD + Vib + Galloping Square Bass
+;   5 (ID 6): "Starlight Grid" — Gm  Slow Half-Time Space Saw Chords + Triangle Dub Bass (LP V1)
+;   6 (ID 7): "Root Access"    — F#m Industrial Band-Pass Saw LEAD + Vib + Saw+Pulse Sub (BP V1)
+SONG_TEMPO:     .byte 11, 10, 12,  8,  9, 13, 10
+SONG_V1_ARP:    .byte  1,  1,  0,  1,  0,  1,  0
+SONG_V1_VIB:    .byte  0,  0,  1,  0,  1,  0,  1
+SONG_V1_WAVE:   .byte $40, $60, $20, $40, $40, $20, $20
+SONG_V1_ATK:    .byte $61, $61, $21, $61, $61, $21, $61
+SONG_V1_PW:     .byte $06, $05, $06, $02, $05, $06, $04
+SONG_V1_AD:     .byte $07, $08, $08, $04, $06, $19, $05
+SONG_V1_SR:     .byte $46, $86, $97, $23, $76, $88, $55
+SONG_V2_WAVE:   .byte $20, $40, $10, $20, $40, $10, $60
+SONG_V2_AD:     .byte $08, $06, $09, $05, $04, $0a, $07
+SONG_V2_SR:     .byte $66, $55, $a7, $34, $33, $b8, $86
+SONG_FILT_RES:  .byte $b2, $d3, $e1, $f3, $c2, $b1, $e1
+SONG_FILT_MODE: .byte $1f, $1f, $3f, $1f, $1f, $1f, $2f
 
 SONG_V1_LO: .byte <S0_V1, <S1_V1, <S2_V1, <S3_V1, <S4_V1, <S5_V1, <S6_V1
 SONG_V1_HI: .byte >S0_V1, >S1_V1, >S2_V1, >S3_V1, >S4_V1, >S5_V1, >S6_V1

@@ -54,13 +54,13 @@ RECIP_LUT:   .binary "gen_d64/recip_lut.bin"
 * = $4000
 BLOOM_4KB:   .binary "gen_d64/bloom_4kb.bin"    ; 4,096 B (32,768 bits, 2,118 words!)
 STOP_WORDS:  .binary "gen_d64/stop_words.bin"   ;   548 B ($5000-$5223)
-; Song 6 ("Root Access") Voice 1 — Dark F#m / D / E / C#7 50 Hz PWM Arps!
-;   29:F#m  30:F#m7  14:D  25:E7sus4  22:E7  31:C#7
+; Song 6 (ID 7): "Root Access" — Dark F# Phrygian Industrial Band-Pass Acid Lead + Vibrato!
+;   30:F#4 31:G4 33:A4 35:B4 37:C#5 38:D5 40:E5 42:F#5 43:G5
 S6_V1:
-    .byte 29, $ff, 30, 29,   14, $ff, 25, $ff,   30, $ff, 29, 30,   31, $ff, 22, $ff
-    .byte 30, $ff, 29, 30,   14, $ff, 22, 14,    25, $ff, 30, 25,   31, $ff, 29, 31
-    .byte 14, $ff, 25, 14,   30, $ff, 29, $ff,   14, $ff, 22, $ff,  29, 30, 31, 25
-    .byte 30, 29,  14, 30,   25, $ff, 14, 22,    31, $ff, 31, 30,   29, $ff, $ff, $ff
+    .byte 30, 30, 42, $ff,   31, 30, 37, $ff,   30, 30, 40, 38,    37, $fe, 31, $ff
+    .byte 30, 42, 30, 43,    42, $fe, 40, 37,   38, 37, 35, 33,    37, $fe, $ff, $ff
+    .byte 38, $fe, 42, 38,   40, $fe, 37, 33,   31, $fe, 37, 31,   30, 31, 33, 37
+    .byte 42, 30, 43, 42,    40, 38, 37, 35,    37, $fe, 31, $fe,  30, $fe, $ff, $ff
     .cerror * > $5280, "STOP_WORDS+S6_V1 overflow into $5280!"
 
 ; ----------------------------------------------------------------------------
