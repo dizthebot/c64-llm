@@ -370,6 +370,48 @@ CORE_CONCEPT_QC: List[Tuple[str, List[str]]] = [
     ("pinout", ["pin", "user port"]),
 ]
 
+# Adversarial phrasing templates & raw decimal/hex address stress-test (Section 7)
+ADVERSARIAL_TEMPLATE_QC: List[Tuple[str, List[str]]] = [
+    # Raw decimal & hex addresses
+    ("53280", ["$d020", "border"]),
+    ("53281", ["$d021", "background"]),
+    ("53269", ["$d015", "sprite"]),
+    ("54296", ["$d418", "volume"]),
+    ("54272", ["$d400", "sid"]),
+    ("56320", ["$dc00", "joystick", "cia1"]),
+    ("55296", ["$d800", "color"]),
+    ("1024", ["$0400", "screen"]),
+    ("2040", ["$07f8", "sprite"]),
+    ("646", ["$0286", "text"]),
+    ("198", ["$00c6", "key"]),
+    ("64738", ["$fce2", "reset"]),
+    ("$d020", ["border", "53280"]),
+    ("$d015", ["sprite", "53269"]),
+    ("$d418", ["volume", "54296"]),
+    ("$ffd2", ["chrout"]),
+    ("$ffe4", ["getin"]),
+    ("$0001", ["loram", "hiram", "bank"]),
+    # "which poke" / "what address" / "what register controls" / conversational filler
+    ("which poke changes border color", ["53280", "$d020"]),
+    ("what poke sets sid volume", ["54296", "$d418"]),
+    ("which poke sets text color", ["646", "$0286"]),
+    ("which poke enables sprites", ["53269", "$d015"]),
+    ("what address is chrout", ["$ffd2"]),
+    ("what address is getin", ["$ffe4"]),
+    ("what address is screen ram", ["$0400", "1024"]),
+    ("what address is sid", ["$d400", "54272"]),
+    ("what register controls border color", ["$d020", "53280"]),
+    ("what register controls sid volume", ["$d418", "54296"]),
+    ("what register controls sprite enable", ["$d015", "53269"]),
+    ("what register controls vic bank", ["$dd00", "56576"]),
+    ("how do i reset c64", ["64738", "$fce2", "64760"]),
+    ("i need to reset the c64", ["64738", "$fce2", "64760"]),
+    ("show me how to clear the screen", ["147", "58692", "$e544", "clr/home"]),
+    ("help me make a sound in basic", ["54296", "54276"]),
+    ("help me enable sprites", ["$d015", "53269"]),
+    ("run", ["run "]),
+]
+
 OOD_QC: List[str] = [
     "where is london",
     "what is the capital of france",
@@ -549,6 +591,25 @@ def main() -> None:
             else:
                 print(f"  MISS: {q!r:20s} -> [E{ch:02d}:{by_ch[ch][sub].name}] {ans[:62]}")
     print(f"  Core Concept Score: {cc_ok}/{len(CORE_CONCEPT_QC)} ({100*cc_ok/len(CORE_CONCEPT_QC):.1f}%)")
+
+    # 7. Adversarial Phrasing Templates & Raw Decimal/Hex Addresses
+    adv_ok = 0
+    print("\n" + "=" * 76)
+    print(f"7. ADVERSARIAL TEMPLATES & RAW ADDRESSES QC ({len(ADVERSARIAL_TEMPLATE_QC)} queries)")
+    print("=" * 76)
+    for q, exp in ADVERSARIAL_TEMPLATE_QC:
+        tids = encode_prompt_2hash(q, bf)
+        ch, t1, mg = run_router_with_gate(router, tids)
+        if ch == REFUSAL_CLASS:
+            print(f"  MISS: {q!r:38s} -> REFUSE(t1={t1},mg={mg})")
+        else:
+            sub, _ = run_int4_net(sub_encs[ch], tids, bucket_mask=0x1FF)
+            ans = by_ch[ch][sub].answer
+            if any(s in ans.lower() for s in exp):
+                adv_ok += 1
+            else:
+                print(f"  MISS: {q!r:38s} -> [E{ch:02d}:{by_ch[ch][sub].name}] {ans[:54]}")
+    print(f"  Adversarial Template Score: {adv_ok}/{len(ADVERSARIAL_TEMPLATE_QC)} ({100*adv_ok/len(ADVERSARIAL_TEMPLATE_QC):.1f}%)")
 
 
 if __name__ == "__main__":

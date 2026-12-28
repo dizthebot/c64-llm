@@ -270,7 +270,9 @@ def train_expert_bitnet(
     return ex, N
 
 
-def expand_samples_2hash(items: List[QAItem], bf: bytes, label_fn) -> List[Tuple[List[int], int, bool]]:
+def expand_samples_2hash(
+    items: List[QAItem], bf: bytes, label_fn, is_router: bool = False
+) -> List[Tuple[List[int], int, bool]]:
     import re
     from collections import Counter
     out = []
@@ -285,28 +287,31 @@ def expand_samples_2hash(items: List[QAItem], bf: bytes, label_fn) -> List[Tuple
         has_io_reg = bool(re.search(r"\$(?:d[0-9a-f]{3}|000[01])\b", ans_lo))
         has_mem_addr = bool(re.search(r"\$[0-9a-f]{4}\b", ans_lo))
         loc_aug_cnt = 0
+        max_loc_aug = 1 if is_router else 2
         for p in it.prompts:
             words = tokenize_prompt_words(p)
             pids = encode_prompt_2hash(p, bf)
             out.append((pids, lbl, True))
             out.append((pids, lbl, False))   # 2x weight on exact training prompts!
             if len(words) == 1 and words[0] not in SKIP_SINGLE:
-                # Extra weight on explicit 1-word canonical lookups (print, c64, ram, registers, bam, gcr...)
-                out.append((pids, lbl, False))
-                out.append((pids, lbl, False))
+                # Strong anchor on explicit 1-word canonical lookups (print, c64, ram, registers, run...)
+                for _ in range(4 if is_router else 2):
+                    out.append((pids, lbl, False))
             for w in words:
                 word_lbls.setdefault(w, Counter())[lbl] += 1
             if len(words) >= 3:
                 out.append((encode_prompt_2hash(" ".join(words[1:]), bf), lbl, False))
             if len(words) >= 4:
                 out.append((encode_prompt_2hash(" ".join(words[:-1]), bf), lbl, False))
-            # Systematic answer-aware framing augmentation for hardware register & memory-address topics!
-            # Teaches "where is <X> register" / "where is <X>" across ALL ~220 address/IO topics automatically!
-            if loc_aug_cnt < 2 and len(words) >= 2 and not any(w.startswith("$") or w.isdigit() for w in words):
+            # Answer-aware framing augmentation (lighter on 12-unit Router, full on 16 Sub-Encoders!)
+            if loc_aug_cnt < max_loc_aug and len(words) >= 2 and not any(w.startswith("$") or w.isdigit() for w in words):
                 if has_io_reg and "register" not in words:
                     out.append((encode_prompt_2hash(p + " register", bf), lbl, False))
-                    if "where" not in words:
-                        out.append((encode_prompt_2hash("where " + p + " register", bf), lbl, False))
+                    if not is_router:
+                        if "where" not in words:
+                            out.append((encode_prompt_2hash("where " + p + " register", bf), lbl, False))
+                        if loc_aug_cnt == 0 and "control" not in words:
+                            out.append((encode_prompt_2hash("register controls " + p, bf), lbl, False))
                     loc_aug_cnt += 1
                 elif has_mem_addr and "where" not in words:
                     out.append((encode_prompt_2hash("where " + p, bf), lbl, False))
@@ -328,12 +333,24 @@ def expand_samples_2hash(items: List[QAItem], bf: bytes, label_fn) -> List[Tuple
                         break
                 if syn_added >= 2:
                     break
-    # Auto-add single-word (k=1) samples ONLY for 100% unambiguous single-class words!
+    # Auto-add single-word (k=1) samples for:
+    #   (a) 100% unambiguous single-class words, AND
+    #   (b) ALL C64 hex ($xxxx) & 3-5 digit decimal POKE/memory addresses (53280, 54296, 646, $ffe4...)!
     for w, cnt in word_lbls.items():
-        if len(w) < 3 or len(cnt) != 1 or w in SKIP_SINGLE:
+        if len(w) < 3 or w in SKIP_SINGLE:
             continue
-        top_lbl = next(iter(cnt))
-        out.append((encode_prompt_2hash(w, bf), top_lbl, False))
+        is_addr = (w.startswith("$") and len(w) >= 4) or (w.isdigit() and 3 <= len(w) <= 5)
+        if len(cnt) == 1:
+            top_lbl = next(iter(cnt))
+            ep = encode_prompt_2hash(w, bf)
+            out.append((ep, top_lbl, False))
+            if is_addr:
+                out.append((ep, top_lbl, False))
+        elif is_addr:
+            top_lbl, _ = cnt.most_common(1)[0]
+            ep = encode_prompt_2hash(w, bf)
+            out.append((ep, top_lbl, False))
+            out.append((ep, top_lbl, False))
     return out
 
 
@@ -361,7 +378,7 @@ def main() -> None:
     # 1. Train Always-Resident Top-Level 16-Chapter Neural MoE Router (1024 -> 12 -> 17 int4/int8 = 6.2 KB!)
     if "--skip-router" not in sys.argv and only_experts is None:
         print(f"\n=== 1. TRAINING TOP-LEVEL 16-CHAPTER NEURAL MoE ROUTER ({ROUTER_VOCAB}->{ROUTER_DH}->17 int4/int8) ===", flush=True)
-        r_samples = expand_samples_2hash(all_items, bf, lambda _, it: it.ch)
+        r_samples = expand_samples_2hash(all_items, bf, lambda _, it: it.ch, is_router=True)
         for _ in range(100):
             r_samples.append(([IN_UNK], REFUSAL_CLASS, False))
             r_samples.append(([IN_UNK, IN_UNK], REFUSAL_CLASS, False))

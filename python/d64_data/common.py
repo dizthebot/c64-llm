@@ -71,6 +71,7 @@ STOPWORDS = {
     "that", "my", "me", "you", "your", "i", "we", "they", "do", "does", "did",
     "has", "have", "had", "can", "could", "would", "should", "will", "about",
     "what", "how", "which", "please", "tell", "explain", "describe", "give",
+    "show", "help", "find", "let", "lets",
     "into", "some", "any", "there", "their", "so", "or", "and", "but", "all",
     "s", "t", "use", "used", "using", "supported", "support", "available",
     "possible", "exist", "exists", "work", "works", "working", "mean",

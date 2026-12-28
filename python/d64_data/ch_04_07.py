@@ -1021,7 +1021,7 @@ ITEMS: List[QAItem] = [
     QAItem(
         7, "BAS_RUN",
         [
-            "basic run", "run command basic", "run from line number",
+            "run", "basic run", "run command basic", "run from line number",
             "does run clear variables", "start basic program",
         ],
         "RUN clears vars (CLR) and runs from the first line, or RUN 100 from line 100.",

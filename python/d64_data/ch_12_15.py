@@ -685,6 +685,8 @@ ITEMS: List[QAItem] = [
         name="sys_64738_cold_reset",
         prompts=[
             "sys 64738",
+            "reset c64",
+            "how to reset c64",
             "cold reset c64",
             "what does sys 64738 do",
             "$fce2 reset routine",
