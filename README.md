@@ -250,3 +250,8 @@ make test       # Run automated cycle-exact VICE x64sc + 1541-II Side A/B verifi
 > ```bash
 > .venv/bin/python python/train_d64.py --encoders-only && make qc && .venv/bin/python python/export_d64.py && make d64
 > ```
+
+## License
+
+Released under the [MIT License](LICENSE). Copyright (c) 2026 Emrah Diril.
+
